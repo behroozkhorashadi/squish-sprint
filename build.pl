@@ -8,6 +8,7 @@ rep(q{Translation uses Claude, which this view can’t reach. Open the game on c
 rep(q{Owner skin, only for the page owner}, q{Owner skin, only for the game’s owner});
 rep(q{Brother skin, given by the page owner}, q{Brother skin, given by the game’s owner});
 rep(q{Sister skin, given by the page owner}, q{Sister skin, given by the game’s owner});
+my $ver=time;
 my $head = <<'H';
 <!doctype html>
 <html lang="en">
@@ -34,5 +35,6 @@ my $tail = <<'T';
 </body>
 </html>
 T
+$head=~s{src="(firebase-config|net)\.js"}{src="$1.js?v=$ver"}g;
 open my $o,'>:raw','index.html' or die; print $o $head.$g.$tail; close $o;
 print "built index.html ($n text changes)\n";

@@ -94,6 +94,8 @@ label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:upperca
   padding:12px;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s}
 #play:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 #play:focus-visible{outline:3px solid var(--jelly);outline-offset:2px}
+#xfer summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--muted)}.xfer{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#xCode{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;border-radius:10px;border:2px solid var(--ink);padding:6px;resize:vertical}
 #bros{display:flex;flex-direction:column;gap:6px}.brorow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
 #status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;line-height:1.35}
 #status i{width:9px;height:9px;border-radius:50%;background:#bbb;flex:none}
@@ -149,6 +151,15 @@ kbd{font:800 11px var(--body);border:1.5px solid var(--muted);border-bottom-widt
       <div id="langStatus" class="prog" aria-live="polite"></div></div>
     <div id="status"><i></i><span id="stxt">Connecting…</span></div>
     <div id="bros" hidden></div>
+    <details id="xfer"><summary data-i18n="Move my stuff to another device">Move my stuff to another device</summary>
+      <div class="xfer">
+        <div class="prog" data-i18n="1. On the device that has your stuff, copy your save code.">1. On the device that has your stuff, copy your save code.</div>
+        <button id="xCopy" class="buy" type="button" data-i18n="Copy my save code">Copy my save code</button>
+        <div class="prog" data-i18n="2. On the new device, paste it here and load it.">2. On the new device, paste it here and load it.</div>
+        <textarea id="xCode" rows="2" spellcheck="false" autocomplete="off" placeholder="SQ1…"></textarea>
+        <button id="xLoad" class="buy" type="button" data-i18n="Load save code">Load save code</button>
+        <div id="xMsg" class="prog" aria-live="polite"></div>
+      </div></details>
     <div class="keys"><span data-i18n="Run">Run</span> <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> · <span data-i18n="Jump">Jump</span> <kbd>↑</kbd> / <kbd>W</kbd> · <span data-i18n="Dash">Dash</span> <kbd>Space</kbd><br><span data-i18n="One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.">One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.</span></div>
   </div>
 </div>
@@ -443,7 +454,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:22,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:23,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',n:race.n||1,sel:race.sel||null,bseed:race.bseed||null,
     top5:race.top5||null,it:race.it||null,tagT:race.tagT||0,itMs:race.itMs?Object.entries(race.itMs).map(([k,v])=>[k,Math.round(v)]):null};
@@ -1505,7 +1516,7 @@ if(LANG!=='English'&&!Object.keys(DICT).length)LANG='English';
 const RTL_LANGS=/^(فارسی|farsi|persian|العربية|arabic|عربي|עברית|hebrew|اردو|urdu|پښتو|pashto)$/i;
 function tr(s,v){let o=(LANG!=='English'&&typeof DICT[s]==='string'&&DICT[s])||s;if(v)for(const k in v)o=o.split('{'+k+'}').join(String(v[k]));return o;}
 function trStored(s){const m=/^Bought in the shop for (\d+) coins$/.exec(s||'');return m?tr('Bought in the shop for {n} coins',{n:m[1]}):tr(s||'');}
-const UI_STRINGS=["Vote next round:","Brother","Brother skin, given by the game’s owner","Give the Brother skin:","Nobody else is online right now.","Take back","Give","Tag","{name} is out!","Race","Sudden Death!","Tag!","Stay alive! Survive to win {n} coins.","Don't be IT when time runs out!","Survived","Out at {t}","IT for {t}","Sudden death in {n}s","Next round in {n}s","Next round: Tag!","You are IT! Tag someone!","{name} is IT","Your IT time: {t}","Alive: {n}","Watching sudden death","You are out! Watch the rest.","Sudden death for the top 5. Watch and cheer!","This race is full (10 players). You join the next one.","Trying on","Silver","Gold","Rainbow","Glow","On","{name} color","Buy glow for {n}","Upgraded to level {n}!","Level {n}","Upgrade to level {n} for {c}","Max level","Secret door opened!","Secret portal!","+{n} coins · {total} total","+{n}% dash","+{n}% jump","+{n}% speed","1 other player is racing now","Active buffs:","Always available","Bought in the shop for {n} coins","Buy for {n}","Checkpoint!","Connecting…","DNF","Dash","Enchantments:","FINISH","Face","From the shop: {n} coins","GO!","Hats","How to get it: {how}","Jump","Language","Lobby","Menu","New outfit: {item}!","Next course: {name}","Next race in {n}s","No active buffs. Buy enchanted gear in the shop.","No enchantments","One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.","Online. Nobody else is racing yet; bots will keep you company.","Owner skin, only for the game’s owner","Play","Progress {cur} / {n}","Race in progress. You join the next one.","Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.","Reconnecting…","Results","Run","Run around while everyone gets ready","Skins","Solo vs bots (multiplayer unavailable here).","Solo vs bots. Online play isn’t switched on yet.","Starter item, yours from the start","Tops","Translate","Type any language","Waiting for the host…","Wardrobe","Watching. You join the next race.","Where you got it: {how}","You can afford it","You finished {place}!","You need {n} more coins","You will join the next race","Your color","Your name","bot","coins","of {n}","solo","{name} finished!","{n} air dashes","{n} online","{n} other players are racing now","{n}% faster respawn"];
+const UI_STRINGS=["Vote next round:","Move my stuff to another device","1. On the device that has your stuff, copy your save code.","Copy my save code","2. On the new device, paste it here and load it.","Load save code","Copied! Now paste it on the other device.","Select the code above and copy it.","That code doesn't look right. Copy it again.","Loaded! Your coins, clothes and skins are here.","Brother","Brother skin, given by the game’s owner","Give the Brother skin:","Nobody else is online right now.","Take back","Give","Tag","{name} is out!","Race","Sudden Death!","Tag!","Stay alive! Survive to win {n} coins.","Don't be IT when time runs out!","Survived","Out at {t}","IT for {t}","Sudden death in {n}s","Next round in {n}s","Next round: Tag!","You are IT! Tag someone!","{name} is IT","Your IT time: {t}","Alive: {n}","Watching sudden death","You are out! Watch the rest.","Sudden death for the top 5. Watch and cheer!","This race is full (10 players). You join the next one.","Trying on","Silver","Gold","Rainbow","Glow","On","{name} color","Buy glow for {n}","Upgraded to level {n}!","Level {n}","Upgrade to level {n} for {c}","Max level","Secret door opened!","Secret portal!","+{n} coins · {total} total","+{n}% dash","+{n}% jump","+{n}% speed","1 other player is racing now","Active buffs:","Always available","Bought in the shop for {n} coins","Buy for {n}","Checkpoint!","Connecting…","DNF","Dash","Enchantments:","FINISH","Face","From the shop: {n} coins","GO!","Hats","How to get it: {how}","Jump","Language","Lobby","Menu","New outfit: {item}!","Next course: {name}","Next race in {n}s","No active buffs. Buy enchanted gear in the shop.","No enchantments","One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.","Online. Nobody else is racing yet; bots will keep you company.","Owner skin, only for the game’s owner","Play","Progress {cur} / {n}","Race in progress. You join the next one.","Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.","Reconnecting…","Results","Run","Run around while everyone gets ready","Skins","Solo vs bots (multiplayer unavailable here).","Solo vs bots. Online play isn’t switched on yet.","Starter item, yours from the start","Tops","Translate","Type any language","Waiting for the host…","Wardrobe","Watching. You join the next race.","Where you got it: {how}","You can afford it","You finished {place}!","You need {n} more coins","You will join the next race","Your color","Your name","bot","coins","of {n}","solo","{name} finished!","{n} air dashes","{n} online","{n} other players are racing now","{n}% faster respawn"];
 function allStrings(){const set=new Set(UI_STRINGS);
   for(const s of SLOTS)for(const it of OUTFITS[s]){set.add(it.name);if(it.how)set.add(it.how);}
   for(const e of Object.values(ENCH)){set.add(e.label);set.add(e.desc);}
@@ -1602,6 +1613,28 @@ addEventListener('pagehide',goAway);addEventListener('beforeunload',goAway);
 let offTimer=0; // panel closed or scrolled away: the page is still running but nothing of it is on screen
 try{new IntersectionObserver(es=>{for(const e of es){clearTimeout(offTimer);if(!e.isIntersecting)offTimer=setTimeout(goAway,1500);}}).observe(document.body);}catch(e){}
 
+/* ---- save codes: move coins, clothes, skins, colors and upgrades between devices (claude.ai and the website) ---- */
+const SAVE_KEYS=['ss-coins','ss-unlocks','ss-outfit','ss-stats','ss-levels','ss-glow','ss-name','ss-color'];
+function saveCode(){const o={};for(const k of SAVE_KEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v;}catch(e){}}
+  return 'SQ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+function loadCode(code){
+  const m=/SQ1\.([A-Za-z0-9+\/=]+)/.exec(String(code).replace(/\s+/g,''));if(!m)return false;
+  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));}catch(e){return false;}if(!o||typeof o!=='object')return false;
+  const J=(s,d)=>{try{const v=JSON.parse(s);return v&&typeof v==='object'?v:d;}catch(e){return d;}};
+  // merge, never lose anything this device already has
+  const u=Object.assign({},unlocked,J(o['ss-unlocks'],{}));
+  const lv={...levels};for(const [k,v] of Object.entries(J(o['ss-levels'],{})))if(Number.isFinite(+v))lv[k]=Math.max(lv[k]||1,Math.min(3,+v));
+  const st={...stats};for(const [k,v] of Object.entries(J(o['ss-stats'],{})))if(Number.isFinite(+v))st[k]=Math.max(st[k]||0,+v);
+  const c=Math.max(coins,Math.max(0,parseInt(o['ss-coins']||'0',10)||0));
+  try{localStorage.setItem('ss-unlocks',JSON.stringify(u));localStorage.setItem('ss-levels',JSON.stringify(lv));localStorage.setItem('ss-stats',JSON.stringify(st));
+    localStorage.setItem('ss-coins',String(c));for(const k of ['ss-outfit','ss-glow','ss-name','ss-color'])if(typeof o[k]==='string')localStorage.setItem(k,o[k]);}catch(e){return false;}
+  return true;}
+document.getElementById('xCopy').onclick=()=>{const code=saveCode(),ta=document.getElementById('xCode'),msg=document.getElementById('xMsg');ta.value=code;
+  const fall=()=>{ta.focus();ta.select();msg.textContent=tr('Select the code above and copy it.');};
+  try{navigator.clipboard.writeText(code).then(()=>{msg.textContent=tr('Copied! Now paste it on the other device.');},fall);}catch(e){fall();}};
+document.getElementById('xLoad').onclick=()=>{const msg=document.getElementById('xMsg');
+  if(!loadCode(document.getElementById('xCode').value)){msg.textContent=tr("That code doesn't look right. Copy it again.");return;}
+  msg.textContent=tr('Loaded! Your coins, clothes and skins are here.');setTimeout(()=>location.reload(),900);};
 resize();renderWardrobe();applyLanguage();initOwner();initNet();
 // backup heartbeat: if animation frames pause (unfocused window, throttled frame), keep rounds and sync going
 setInterval(()=>{if(inGame&&performance.now()-lastFrameAt>2500){goAway();return;} // frames stopped: the game is off screen (panel closed or hidden)

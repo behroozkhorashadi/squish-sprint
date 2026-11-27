@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ff5d8f">
 <meta name="description" content="Race jelly blobs against friends and bots.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795806772"></script>
-<script src="net.js?v=1795806772"></script>
+<script src="firebase-config.js?v=1795815480"></script>
+<script src="net.js?v=1795815480"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -117,6 +117,8 @@ kbd{font:800 11px var(--body);border:1.5px solid var(--muted);border-bottom-widt
 #vote button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #touch #td{background:rgba(255,93,143,.6);align-self:flex-start}
 @media (prefers-reduced-motion:reduce){#play{transition:none}}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (pointer:coarse){input:not([type=checkbox]):not([type=color]),select,textarea{font-size:16px!important}}
 </style>
 
 <canvas id="c" aria-label="Squish Sprint race"></canvas>
@@ -487,7 +489,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:26,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:27,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',n:race.n||1,sel:race.sel||null,bseed:race.bseed||null,
     top5:race.top5||null,it:race.it||null,tagT:race.tagT||0,itMs:race.itMs?Object.entries(race.itMs).map(([k,v])=>[k,Math.round(v)]):null};
@@ -1661,7 +1663,14 @@ function goAway(){if(inGame)leave();else publish(true);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)goAway();else publish(true);});
 addEventListener('pagehide',goAway);addEventListener('beforeunload',goAway);
 let offTimer=0; // panel closed or scrolled away: the page is still running but nothing of it is on screen
-try{new IntersectionObserver(es=>{for(const e of es){clearTimeout(offTimer);if(!e.isIntersecting)offTimer=setTimeout(goAway,1500);}}).observe(document.body);}catch(e){}
+const zoomed=()=>!!(window.visualViewport&&visualViewport.scale>1.02); // pinch-zoomed on a phone: still playing, just zoomed
+const framed=(()=>{try{return window.top!==window;}catch(e){return true;}})(); // inside the claude.ai panel (the website only uses tab hidden / page closed)
+if(framed)try{new IntersectionObserver(es=>{for(const e of es){clearTimeout(offTimer);if(!e.isIntersecting&&!zoomed())offTimer=setTimeout(()=>{if(!zoomed())goAway();},3000);}}).observe(document.body);}catch(e){}
+// stop phones zooming in: pinch, double-tap and tapping a text box
+addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+let lastTouchEnd=0;addEventListener('touchend',e=>{const t=Date.now();if(t-lastTouchEnd<350&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();lastTouchEnd=t;},{passive:false});
+addEventListener('dblclick',e=>e.preventDefault());
 
 /* ---- save codes: move coins, clothes, skins, colors and upgrades between devices (claude.ai and the website) ---- */
 const SAVE_KEYS=['ss-coins','ss-unlocks','ss-outfit','ss-stats','ss-levels','ss-glow','ss-name','ss-color'];
@@ -1687,7 +1696,7 @@ document.getElementById('xLoad').onclick=()=>{const msg=document.getElementById(
   msg.textContent=tr('Loaded! Your coins, clothes and skins are here.');setTimeout(()=>location.reload(),900);};
 resize();renderWardrobe();applyLanguage();initOwner();initNet();
 // backup heartbeat: if animation frames pause (unfocused window, throttled frame), keep rounds and sync going
-setInterval(()=>{if(inGame&&performance.now()-lastFrameAt>2500){goAway();return;} // frames stopped: the game is off screen (panel closed or hidden)
+setInterval(()=>{if(framed&&inGame&&!zoomed()&&performance.now()-lastFrameAt>4000){goAway();return;} // frames stopped: the game is off screen (panel closed or hidden)
   if(performance.now()-lastFrameAt>400){try{tick(performance.now());}catch(e){errCount++;lastErr=String(e&&e.message||e).slice(0,160);}}},200);
 const langIn=document.getElementById("langIn");document.getElementById("langGo").onclick=()=>setLanguage(langIn.value);
 langIn.addEventListener("keydown",e=>{if(e.key==="Enter")setLanguage(langIn.value);});requestAnimationFrame(frame);

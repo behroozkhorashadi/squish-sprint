@@ -1,0 +1,16 @@
+{
+  "name": "Squish Sprint",
+  "short_name": "Squish Sprint",
+  "description": "Race jelly blobs against friends and bots.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7fd3ff",
+  "theme_color": "#ff5d8f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

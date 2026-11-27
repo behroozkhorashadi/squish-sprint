@@ -413,11 +413,26 @@ async function initOwner(){try{
   if(own){const id=await u.id();if(id){ownerId=id;const s=await ref.get();if(!s.exists||s.data().id!==id)await ref.set({id});}}
   ref.onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&typeof d.id==="string")ownerId=d.id;renderBros();},()=>{});
   myUserId=await u.id().catch(()=>null);brosRef=db.doc("config/brothers");
+  sisRef=db.doc("config/sisters");
+  sisRef.onSnapshot(s=>{const d=s.exists?s.data():null;sisterIds=d&&Array.isArray(d.ids)?d.ids.filter(x=>typeof x==='string'):[];
+    sisterNames=d&&d.names&&typeof d.names==='object'?d.names:{};setSister(!!(myUserId&&sisterIds.includes(myUserId)));renderBros();},()=>{});
   brosRef.onSnapshot(s=>{const d=s.exists?s.data():null;brotherIds=d&&Array.isArray(d.ids)?d.ids.filter(x=>typeof x==='string'):[];
     brotherNames=d&&d.names&&typeof d.names==='object'?d.names:{};setBrother(!!(myUserId&&brotherIds.includes(myUserId)));renderBros();},()=>{});
 }catch(e){}}
 function verifiedLook(look,by){if(look.skin==="founder"&&!(ownerId&&by&&by===ownerId))look.skin="classic";
-  if(look.skin==="brother"&&!(by&&brotherIds.includes(by)))look.skin="classic";return look;}
+  if(look.skin==="brother"&&!(by&&brotherIds.includes(by)))look.skin="classic";
+  if(look.skin==="sister"&&!(by&&sisterIds.includes(by)))look.skin="classic";return look;}
+// The Sister skin: the owner types a player's name; every online player with that name gets it (stored by account id in config/sisters).
+let sisterIds=[],sisterNames={},isSister=false,sisterKnown=false,sisRef=null;
+function setSister(v){isSister=v;sisterKnown=true;
+  if(v&&!unlocked.sister){unlocked.sister={at:Date.now(),how:'Sister skin, given by the game’s owner'};outfit.skin='sister';saveOutfits();publish(true);}
+  fixOutfit();renderWardrobe();}
+function saveSisters(ids,names){sisterIds=ids;sisterNames=names;if(sisRef)sisRef.set({ids,names}).catch(()=>{});renderBros();}
+function giveSisterByName(name){const want=String(name||'').trim().toLowerCase();if(!want||!isOwner||!sisRef)return tr('Type a name first.');
+  const hits=new Map();for(const p of (room?room.peers():[]))if(!p.sameTab&&p.by&&p.by!==ownerId&&String((p.presence&&p.presence.n)||'').trim().toLowerCase()===want)hits.set(p.by,p.presence.n);
+  if(!hits.size)return tr('Nobody named {name} is online right now. They need to have the game open.',{name:String(name).trim().slice(0,24)});
+  const ids=[...sisterIds],names={...sisterNames};for(const [id,nm] of hits){if(!ids.includes(id))ids.push(id);names[id]=String(nm).slice(0,24);}
+  saveSisters(ids,names);return tr('Gave the Sister skin to {name}!',{name:String(name).trim().slice(0,24)});}
 // The Brother skin: the owner gives it to chosen players from the menu. Their account ids live in
 // config/brothers, which only the owner can write (same db rule as config/owner).
 let brotherIds=[],brotherNames={},isBrother=false,brotherKnown=false,myUserId=null,brosRef=null;
@@ -431,14 +446,32 @@ function renderBros(){const box=document.getElementById('bros');if(!box)return;b
   const seen=new Map();for(const p of (room?room.peers():[]))if(!p.sameTab&&p.kind==='viewer'&&p.by&&p.by!==ownerId)seen.set(p.by,(p.presence&&p.presence.n)||'Player');
   for(const id of brotherIds)if(!seen.has(id))seen.set(id,brotherNames[id]||'Player');
   box.textContent='';const h=document.createElement('div');h.className='prog';h.textContent=tr('Give the Brother skin:');box.appendChild(h);
-  if(!seen.size){const e=document.createElement('div');e.className='prog';e.textContent=tr('Nobody else is online right now.');box.appendChild(e);return;}
+  if(!seen.size){const e=document.createElement('div');e.className='prog';e.textContent=tr('Nobody else is online right now.');box.appendChild(e);renderSisterBox();return;}
   for(const [id,name] of seen){const row=document.createElement('div');row.className='brorow';const sp=document.createElement('span');sp.textContent=String(name).slice(0,24);
     const has=brotherIds.includes(id),b=document.createElement('button');b.type='button';b.className='buy';b.textContent=has?tr('Take back'):tr('Give');
-    b.onclick=()=>grantBrother(id,name,!has);row.append(sp,b);box.appendChild(row);}}
+    b.onclick=()=>grantBrother(id,name,!has);row.append(sp,b);box.appendChild(row);}
+  renderSisterBox();}
+function renderSisterBox(){ // built once (so typing isn't wiped when players move); only the list below it is redrawn
+  let wrap=document.getElementById('sisters');const bros=document.getElementById('bros');if(!bros)return;
+  if(!wrap){wrap=document.createElement('div');wrap.id='sisters';wrap.style.cssText='display:flex;flex-direction:column;gap:6px';bros.after(wrap);}
+  wrap.hidden=!isOwner;if(!isOwner)return;
+  let list=document.getElementById('sisList');if(list){list.textContent='';fillSisterList(list);return;}
+  const box=wrap;
+  const h=document.createElement('div');h.className='prog';h.textContent=tr('Give the Sister skin: type their name');box.appendChild(h);
+  const row=document.createElement('div');row.className='brorow';const inp=document.createElement('input');inp.id='sisName';inp.type='text';inp.maxLength=24;inp.autocomplete='off';inp.placeholder=tr('Their name');
+  inp.style.cssText='flex:1;min-width:0;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--ink)';
+  const b=document.createElement('button');b.type='button';b.className='buy';b.textContent=tr('Give');const msg=document.createElement('div');msg.className='prog';msg.setAttribute('aria-live','polite');
+  const go=()=>{msg.textContent=giveSisterByName(inp.value);if(/^Gave/.test(msg.textContent)||msg.textContent.includes('!'))inp.value='';};
+  b.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};row.append(inp,b);list=document.createElement('div');list.id='sisList';list.style.cssText='display:flex;flex-direction:column;gap:6px';
+  box.append(row,msg,list);fillSisterList(list);}
+function fillSisterList(box){
+  for(const id of sisterIds){const r2=document.createElement('div');r2.className='brorow';const sp=document.createElement('span');sp.textContent=String(sisterNames[id]||'Player').slice(0,24)+' ('+tr('Sister')+')';
+    const t=document.createElement('button');t.type='button';t.className='buy';t.textContent=tr('Take back');
+    t.onclick=()=>{const names={...sisterNames};delete names[id];saveSisters(sisterIds.filter(x=>x!==id),names);};r2.append(sp,t);box.appendChild(r2);}}
 async function initNet(){
   setStatus(false,tr('Connecting…'));
   let r=null;try{r=await window.claude?.use?.('room');}catch(e){r=null;}
-  if(!r){setStatus(false,tr('Solo vs bots. Online play isn’t switched on yet.'));return;}
+  if(!r){setStatus(false,tr('Solo vs bots. Reload the page to try online play.'));return;}
   room=r;
   room.onConnection(c=>{connected=c;updateStatus();},()=>{room=null;connected=false;setStatus(false,tr('Solo vs bots (multiplayer unavailable here).'));});
   room.onPeers(()=>{updateStatus();renderBros();});
@@ -454,7 +487,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:23,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:24,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||''])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',n:race.n||1,sel:race.sel||null,bseed:race.bseed||null,
     top5:race.top5||null,it:race.it||null,tagT:race.tagT||0,itMs:race.itMs?Object.entries(race.itMs).map(([k,v])=>[k,Math.round(v)]):null};
@@ -1112,6 +1145,7 @@ const OUTFITS={
     {id:"diamond",name:"Diamond",price:1800,ench:["swift2","spring2","double","long"]},
     {id:'founder',name:'Founder',owner:true,ench:['swift2','spring2','double','long','quick']},
     {id:'brother',name:'Brother',brother:true,ench:['swift2','spring2','double','long','quick']},
+    {id:'sister',name:'Sister',sister:true,ench:['swift2','spring2','double','long','quick']},
   ]};
 const SLOTS=["hat","face","top","skin"];
 const REWARD=[50,35,25];const REWARD_FIN=15,REWARD_DNF=5;
@@ -1122,10 +1156,10 @@ const saveOutfits=()=>{try{localStorage.setItem('ss-levels',JSON.stringify(typeo
   localStorage.setItem('ss-outfit',JSON.stringify(outfit));localStorage.setItem('ss-coins',String(coins));}catch(e){}};
 const itemOf=(slot,id)=>OUTFITS[slot].find(i=>i.id===id)||OUTFITS[slot][0];
 const validId=(slot,id)=>OUTFITS[slot].some(i=>i.id===id)?id:OUTFITS[slot][0].id;
-const hasItem=it=>it.brother?isBrother:it.owner?isOwner:(!it.req&&!it.price)||!!unlocked[it.id];
+const hasItem=it=>it.sister?isSister:it.brother?isBrother:it.owner?isOwner:(!it.req&&!it.price)||!!unlocked[it.id];
 // Owner-only items stay in the saved outfit until the owner check has answered; wornLook() hides them meanwhile.
 let ownerKnown=false;
-function fixOutfit(){for(const s of SLOTS){const it=itemOf(s,outfit[s]);if(it.brother?(brotherKnown&&!isBrother):it.owner?(ownerKnown&&!isOwner):!hasItem(it))outfit[s]=OUTFITS[s][0].id;}}
+function fixOutfit(){for(const s of SLOTS){const it=itemOf(s,outfit[s]);if(it.sister?(sisterKnown&&!isSister):it.brother?(brotherKnown&&!isBrother):it.owner?(ownerKnown&&!isOwner):!hasItem(it))outfit[s]=OUTFITS[s][0].id;}}
 function wornLook(){const o={...outfit};for(const s of SLOTS){const it=itemOf(s,o[s]);if(!hasItem(it))o[s]=OUTFITS[s][0].id;}o.glow=unlocked._glow&&glowOn?glowColor:null;return o;}
 fixOutfit();
 // Upgrades: owned items go to level 2 and 3. Enchanted items get 1.5x / 2x stronger enchantments;
@@ -1135,7 +1169,7 @@ let glowOn=true,glowColor="#7df9ff";try{const gs=JSON.parse(localStorage.getItem
 const saveGlow=()=>{try{localStorage.setItem("ss-glow",JSON.stringify({on:glowOn,c:glowColor}));}catch(e){}};
 const MAXLV=3;
 const lvOf=id=>Math.max(1,Math.min(MAXLV,levels[id]|0||1));
-const upgradable=it=>hasItem(it)&&!it.owner&&!it.brother&&it.id!=='none'&&it.id!=='classic';
+const upgradable=it=>hasItem(it)&&!it.owner&&!it.brother&&!it.sister&&it.id!=='none'&&it.id!=='classic';
 const upCost=(it,toLv)=>(it.ench?(it.price||200):150)*(toLv-1);
 function enchOf(it,lv){if(it.ench)return {list:it.ench,mult:lv>=3?2:lv===2?1.5:1};if(lv>=2&&upgradable(it))return {list:lv>=3?['swift1','spring1']:['swift1'],mult:1};return {list:[],mult:1};}
 function upgrade(slot,it){const lv=lvOf(it.id);if(!upgradable(it)||lv>=MAXLV)return;const cost=upCost(it,lv+1);if(coins<cost)return;
@@ -1179,7 +1213,7 @@ function setOwner(v){
 }
 
 function lookFrom(o){const a=Array.isArray(o)?o:[];return {hat:validId("hat",String(a[0])),face:validId("face",String(a[1])),skin:validId("skin",String(a[2])),top:validId("top",String(a[3])),glow:validGlow(a[4])};}
-function botLook(r){const pick=(slot,chance)=>{const l=OUTFITS[slot].filter(i=>!i.owner&&!i.brother);return r()<chance?l[1+Math.floor(r()*(l.length-1))].id:l[0].id;};
+function botLook(r){const pick=(slot,chance)=>{const l=OUTFITS[slot].filter(i=>!i.owner&&!i.brother&&!i.sister);return r()<chance?l[1+Math.floor(r()*(l.length-1))].id:l[0].id;};
   return {hat:pick("hat",.65),face:pick("face",.4),skin:pick("skin",.25),top:pick("top",.35)};}
 /* ---- skins: body fill ---- */
 function skinFillBase(g,id,color,w,h,t){
@@ -1364,6 +1398,7 @@ function mixHex(c,to,k){const a=hexRGB(c),b=hexRGB(to);if(!a||!b)return c;return
 function shadedBody(g,c,w,h,lift,drop){const gr=g.createLinearGradient(0,-h,0,0);gr.addColorStop(0,mixHex(c,'#ffffff',lift));gr.addColorStop(.55,mixHex(c,'#ffffff',lift*.15));gr.addColorStop(1,mixHex(c,'#000000',drop));return gr;}
 function skinFill(g,id,color,w,h,t){
   if(id==='brother')return skinFillBase(g,'rainbow',color,w,h,t);
+  if(id==='sister'){const gr=g.createLinearGradient(-w/2,-h,w/2,0);gr.addColorStop(0,'#ffd1ec');gr.addColorStop(.5,'#ff9ad5');gr.addColorStop(1,'#b98cff');return gr;}
   if(!id||id==='classic')return bodyFill(g,color,w,h,t);
   if(id==='rainbow')return skinFillBase(g,id,color,w,h,t);
   if(id==='neon')return '#17132b';
@@ -1374,6 +1409,13 @@ function skinFill(g,id,color,w,h,t){
   return shadedBody(g,color,w,h,.28,.22);
 }
 function skinExtras(g,id,w,h,t,under){
+  if(id==='sister'){
+    if(under){const r=w*(.85+Math.sin(t*4)*.05),gr=g.createRadialGradient(0,-h*.5,w*.2,0,-h*.5,r);gr.addColorStop(0,'rgba(255,150,220,.4)');gr.addColorStop(1,'rgba(255,150,220,0)');g.fillStyle=gr;g.beginPath();g.arc(0,-h*.5,r,0,7);g.fill();return;}
+    const lw=Math.max(1.2,w*.04);g.strokeStyle='#26203f';g.lineWidth=lw;g.fillStyle='#ff4fa3'; // bow
+    for(const s of [-1,1]){g.beginPath();g.moveTo(0,-h*.97);g.lineTo(s*w*.2,-h*1.08);g.lineTo(s*w*.2,-h*.86);g.closePath();g.fill();g.stroke();}
+    g.fillStyle='#ffd1ec';g.beginPath();g.arc(0,-h*.97,w*.055,0,7);g.fill();g.stroke();
+    g.fillStyle='#ff6fb8';for(let k=0;k<3;k++){const ph=(t*1.1+k/3)%1,x=Math.cos(k*2.1+t)*w*.55,y=-h*.5+Math.sin(k*2.1+t)*h*.5-ph*h*.3,s=w*.05;g.globalAlpha=1-ph; // hearts
+      g.beginPath();g.moveTo(x,y+s);g.bezierCurveTo(x-s*1.6,y-s*.2,x-s*.6,y-s*1.4,x,y-s*.4);g.bezierCurveTo(x+s*.6,y-s*1.4,x+s*1.6,y-s*.2,x,y+s);g.fill();}g.globalAlpha=1;return;}
   if(!under&&id==='slime'){g.fillStyle='rgba(255,255,255,.55)';for(let k=0;k<4;k++){const ph=(t*.6+k/4)%1;g.beginPath();g.arc(Math.sin(k*2.3)*w*.25,-h*(.1+ph*.6),w*(.03+.02*(k%2)),0,7);g.fill();}
     g.fillStyle='#3fbf3f';for(const s of [-.3,.1,.32]){g.beginPath();g.ellipse(w*s,h*.01,w*.04,h*.06,0,0,7);g.fill();}return;}
   if(!under&&id==='ghost'){g.fillStyle='rgba(180,190,230,.35)';g.beginPath();g.ellipse(0,-h*.2,w*.3,h*.08,0,0,7);g.fill();return;}
@@ -1397,7 +1439,7 @@ function renderWardrobe(){
   const box=document.getElementById('items');if(!box)return;box.textContent='';
   document.getElementById('coins').textContent=coins.toLocaleString();
   for(const t of document.querySelectorAll('.tab'))t.setAttribute('aria-pressed',String(t.dataset.tab===wardTab));
-  const list=OUTFITS[wardTab].filter(it=>(!it.owner||isOwner)&&(!it.brother||isBrother));
+  const list=OUTFITS[wardTab].filter(it=>(!it.owner||isOwner)&&(!it.brother||isBrother)&&(!it.sister||isSister));
   for(const it of list){
     const b=document.createElement('button');b.className='item';b.type='button';const own=hasItem(it),worn=outfit[wardTab]===it.id;
     b.setAttribute('aria-pressed',String(worn));b.setAttribute('aria-label',tr(it.name)+(own?'':it.price?` (${it.price})`:' 🔒'));
@@ -1418,6 +1460,7 @@ function renderWardrobe(){
     prog.textContent=`${d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${u.course?' · '+tr(u.course):''}`;}
   else if(it.owner)from.textContent=tr('Owner skin, only for the game’s owner');
   else if(it.brother)from.textContent=tr('Brother skin, given by the game’s owner');
+  else if(it.sister)from.textContent=tr('Sister skin, given by the game’s owner');
   else if(it.price){from.textContent=tr('From the shop: {n} coins',{n:it.price});prog.textContent=coins>=it.price?tr('You can afford it'):tr('You need {n} more coins',{n:it.price-coins});
     buyBtn.hidden=false;buyBtn.disabled=coins<it.price;buyBtn.textContent=tr('Buy for {n}',{n:it.price});buyBtn.onclick=()=>buy(wardTab,it);}
   else if(it.req){const [k,n]=it.req,cur=Math.min(n,stats[k]||0);from.textContent=tr('How to get it: {how}',{how:tr(it.how)});prog.textContent=tr('Progress {cur} / {n}',{cur,n});
@@ -1516,7 +1559,7 @@ if(LANG!=='English'&&!Object.keys(DICT).length)LANG='English';
 const RTL_LANGS=/^(فارسی|farsi|persian|العربية|arabic|عربي|עברית|hebrew|اردو|urdu|پښتو|pashto)$/i;
 function tr(s,v){let o=(LANG!=='English'&&typeof DICT[s]==='string'&&DICT[s])||s;if(v)for(const k in v)o=o.split('{'+k+'}').join(String(v[k]));return o;}
 function trStored(s){const m=/^Bought in the shop for (\d+) coins$/.exec(s||'');return m?tr('Bought in the shop for {n} coins',{n:m[1]}):tr(s||'');}
-const UI_STRINGS=["Vote next round:","Move my stuff to another device","1. On the device that has your stuff, copy your save code.","Copy my save code","2. On the new device, paste it here and load it.","Load save code","Copied! Now paste it on the other device.","Select the code above and copy it.","That code doesn't look right. Copy it again.","Loaded! Your coins, clothes and skins are here.","Brother","Brother skin, given by the game’s owner","Give the Brother skin:","Nobody else is online right now.","Take back","Give","Tag","{name} is out!","Race","Sudden Death!","Tag!","Stay alive! Survive to win {n} coins.","Don't be IT when time runs out!","Survived","Out at {t}","IT for {t}","Sudden death in {n}s","Next round in {n}s","Next round: Tag!","You are IT! Tag someone!","{name} is IT","Your IT time: {t}","Alive: {n}","Watching sudden death","You are out! Watch the rest.","Sudden death for the top 5. Watch and cheer!","This race is full (10 players). You join the next one.","Trying on","Silver","Gold","Rainbow","Glow","On","{name} color","Buy glow for {n}","Upgraded to level {n}!","Level {n}","Upgrade to level {n} for {c}","Max level","Secret door opened!","Secret portal!","+{n} coins · {total} total","+{n}% dash","+{n}% jump","+{n}% speed","1 other player is racing now","Active buffs:","Always available","Bought in the shop for {n} coins","Buy for {n}","Checkpoint!","Connecting…","DNF","Dash","Enchantments:","FINISH","Face","From the shop: {n} coins","GO!","Hats","How to get it: {how}","Jump","Language","Lobby","Menu","New outfit: {item}!","Next course: {name}","Next race in {n}s","No active buffs. Buy enchanted gear in the shop.","No enchantments","One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.","Online. Nobody else is racing yet; bots will keep you company.","Owner skin, only for the game’s owner","Play","Progress {cur} / {n}","Race in progress. You join the next one.","Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.","Reconnecting…","Results","Run","Run around while everyone gets ready","Skins","Solo vs bots (multiplayer unavailable here).","Solo vs bots. Online play isn’t switched on yet.","Starter item, yours from the start","Tops","Translate","Type any language","Waiting for the host…","Wardrobe","Watching. You join the next race.","Where you got it: {how}","You can afford it","You finished {place}!","You need {n} more coins","You will join the next race","Your color","Your name","bot","coins","of {n}","solo","{name} finished!","{n} air dashes","{n} online","{n} other players are racing now","{n}% faster respawn"];
+const UI_STRINGS=["Vote next round:","Sister","Sister skin, given by the game’s owner","Give the Sister skin: type their name","Their name","Type a name first.","Nobody named {name} is online right now. They need to have the game open.","Gave the Sister skin to {name}!","Move my stuff to another device","1. On the device that has your stuff, copy your save code.","Copy my save code","2. On the new device, paste it here and load it.","Load save code","Copied! Now paste it on the other device.","Select the code above and copy it.","That code doesn't look right. Copy it again.","Loaded! Your coins, clothes and skins are here.","Brother","Brother skin, given by the game’s owner","Give the Brother skin:","Nobody else is online right now.","Take back","Give","Tag","{name} is out!","Race","Sudden Death!","Tag!","Stay alive! Survive to win {n} coins.","Don't be IT when time runs out!","Survived","Out at {t}","IT for {t}","Sudden death in {n}s","Next round in {n}s","Next round: Tag!","You are IT! Tag someone!","{name} is IT","Your IT time: {t}","Alive: {n}","Watching sudden death","You are out! Watch the rest.","Sudden death for the top 5. Watch and cheer!","This race is full (10 players). You join the next one.","Trying on","Silver","Gold","Rainbow","Glow","On","{name} color","Buy glow for {n}","Upgraded to level {n}!","Level {n}","Upgrade to level {n} for {c}","Max level","Secret door opened!","Secret portal!","+{n} coins · {total} total","+{n}% dash","+{n}% jump","+{n}% speed","1 other player is racing now","Active buffs:","Always available","Bought in the shop for {n} coins","Buy for {n}","Checkpoint!","Connecting…","DNF","Dash","Enchantments:","FINISH","Face","From the shop: {n} coins","GO!","Hats","How to get it: {how}","Jump","Language","Lobby","Menu","New outfit: {item}!","Next course: {name}","Next race in {n}s","No active buffs. Buy enchanted gear in the shop.","No enchantments","One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.","Online. Nobody else is racing yet; bots will keep you company.","Owner skin, only for the game’s owner","Play","Progress {cur} / {n}","Race in progress. You join the next one.","Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.","Reconnecting…","Results","Run","Run around while everyone gets ready","Skins","Solo vs bots (multiplayer unavailable here).","Solo vs bots. Reload the page to try online play.","Starter item, yours from the start","Tops","Translate","Type any language","Waiting for the host…","Wardrobe","Watching. You join the next race.","Where you got it: {how}","You can afford it","You finished {place}!","You need {n} more coins","You will join the next race","Your color","Your name","bot","coins","of {n}","solo","{name} finished!","{n} air dashes","{n} online","{n} other players are racing now","{n}% faster respawn"];
 function allStrings(){const set=new Set(UI_STRINGS);
   for(const s of SLOTS)for(const it of OUTFITS[s]){set.add(it.name);if(it.how)set.add(it.how);}
   for(const e of Object.values(ENCH)){set.add(e.label);set.add(e.desc);}

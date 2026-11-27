@@ -55,6 +55,16 @@
       ownRef.on('value',s=>{const v=s.val();ownerId=v&&typeof v.id==='string'?v.id:null;});
       try{const v=(await ownRef.get()).val();ownerId=v&&v.id||null;}catch(e){}
 
+      // Game password: when the owner turns it on, the database only lets in players whose
+      // members/<id> matches the current password (the owner always gets in).
+      let gateOn=false;try{gateOn=(await rtdb.ref('gate/on').get()).val()===true;}catch(e){}
+      if(gateOn&&ownerId!==uid){
+        const memRef=rtdb.ref('members/'+uid);let inside=false;
+        try{const saved=(await memRef.get()).val();if(typeof saved==='string'){await memRef.set(saved);inside=true;}}catch(e){} // still the current password?
+        if(!inside&&!(await askPassword(memRef)))throw new Error('solo');
+      }
+      if(ownerId===uid)setTimeout(ownerPanel,0);
+
       peerId=rtdb.ref('presence').push().key;myRef=rtdb.ref('presence/'+peerId);
       rtdb.ref('.info/connected').on('value',s=>{
         conn=!!s.val();
@@ -69,6 +79,44 @@
       ok=true;
     })().catch(e=>{console.warn('Online play unavailable:',e);ok=false;});
     return initP;
+  }
+
+  // Password screen. Resolves true once the server accepts the password, false for "play solo".
+  function askPassword(memRef){
+    return new Promise(done=>{
+      const box=document.createElement('div');
+      box.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(38,32,63,.75);font-family:Nunito,system-ui,sans-serif';
+      box.innerHTML='<form style="background:#fffaf2;color:#26203f;border:3px solid #26203f;border-radius:20px;padding:22px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 #26203f">'+
+        '<div style="font:28px \'Lilita One\',\'Arial Black\',sans-serif;color:#ff5d8f">Squish Sprint</div>'+
+        '<div style="font-weight:800">This game has a password. Ask the person who shared it with you.</div>'+
+        '<input type="password" autocomplete="off" placeholder="Password" style="font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #26203f">'+
+        '<div class="m" aria-live="polite" style="font-weight:800;color:#c92a5a;min-height:1.2em"></div>'+
+        '<button type="submit" style="font:inherit;font-weight:800;font-size:16px;padding:10px;border-radius:12px;border:2px solid #26203f;background:#ff5d8f;color:#fff;cursor:pointer">Enter</button>'+
+        '<button type="button" class="solo" style="font:inherit;font-weight:800;padding:8px;border-radius:12px;border:2px solid #26203f;background:#fff;color:#26203f;cursor:pointer">Play solo with bots instead</button></form>';
+      document.body.appendChild(box);
+      const f=box.querySelector('form'),inp=box.querySelector('input'),m=box.querySelector('.m');setTimeout(()=>inp.focus(),50);
+      f.onsubmit=async e=>{e.preventDefault();const pw=inp.value;if(!pw)return;m.textContent='Checking…';
+        try{await memRef.set(pw);box.remove();done(true);}catch(err){m.textContent='Wrong password. Try again.';inp.select();}};
+      box.querySelector('.solo').onclick=()=>{box.remove();done(false);};
+    });
+  }
+  // Owner-only controls for the game password, added to the menu.
+  function ownerPanel(){
+    const anchor=document.getElementById('xfer');if(!anchor||document.getElementById('gatePanel'))return;
+    const d=document.createElement('details');d.id='gatePanel';
+    d.innerHTML='<summary style="cursor:pointer;font-weight:800;font-size:13px;color:var(--muted)">Game password (only you see this)</summary>'+
+      '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><div class="prog st"></div>'+
+      '<div style="display:flex;gap:8px"><input type="text" maxlength="40" autocomplete="off" placeholder="New password" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--ink)">'+
+      '<button type="button" class="buy set">Set</button></div><button type="button" class="buy off">Turn password off</button>'+
+      '<div class="prog">Changing the password kicks out everyone until they type the new one.</div></div>';
+    anchor.after(d);
+    const st=d.querySelector('.st'),inp=d.querySelector('input');
+    const show=()=>Promise.all([rtdb.ref('gate/on').get(),rtdb.ref('gate/password').get()]).then(([a,b])=>{
+      st.textContent=a.val()===true?'Password is ON: '+(b.val()||''):'Password is OFF: anyone with the link can play online.';}).catch(()=>{st.textContent='';});
+    d.querySelector('.set').onclick=async()=>{const pw=inp.value.trim();if(pw.length<3){st.textContent='Use at least 3 letters or numbers.';return;}
+      try{await rtdb.ref('gate/password').set(pw);await rtdb.ref('gate/on').set(true);inp.value='';}catch(e){st.textContent='Could not save it. Try again.';return;}show();};
+    d.querySelector('.off').onclick=async()=>{try{await rtdb.ref('gate/on').set(false);}catch(e){}show();};
+    show();
   }
 
   const room={

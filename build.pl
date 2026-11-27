@@ -3,10 +3,11 @@
 use strict; local $/; open my $f,'<:raw','../squish-sprint.html' or die "game file not found"; my $g=<$f>; close $f;
 my $n=0; sub rep { my ($a,$b)=@_; my $c=0; my $i; while(($i=index($g,$a))>=0){ substr($g,$i,length($a))=$b; $c++; } die "missing: $a" unless $c; $n+=$c; }
 rep(q{<meta name="claude:viewport-fit-sides" content="cover">}, '');
-rep(q{Solo vs bots. Open this page on claude.ai to race other people.}, q{Solo vs bots. Online play isn’t switched on yet.});
+rep(q{Solo vs bots. Open this page on claude.ai to race other people.}, q{Solo vs bots. Reload the page to try online play.});
 rep(q{Translation uses Claude, which this view can’t reach. Open the game on claude.ai while signed in.}, q{Translation is only available in the claude.ai version of the game.});
 rep(q{Owner skin, only for the page owner}, q{Owner skin, only for the game’s owner});
 rep(q{Brother skin, given by the page owner}, q{Brother skin, given by the game’s owner});
+rep(q{Sister skin, given by the page owner}, q{Sister skin, given by the game’s owner});
 my $head = <<'H';
 <!doctype html>
 <html lang="en">

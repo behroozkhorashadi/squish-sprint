@@ -10,7 +10,7 @@
     "db": {
       ".read": "auth != null",
       "config": {
-        "owner": { ".write": "auth != null && !data.exists() && newData.child('id').val() === auth.uid" },
+        "owner": { ".write": "auth != null && newData.child('id').val() === auth.uid && (!data.exists() || data.child('id').val() === auth.uid || (newData.child('code').isString() && newData.child('code').val() === root.child('ownerxfer/code').val() && now < root.child('ownerxfer/until').val()))" },
         "brothers": { ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid" },
         "sisters": { ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid" }
       }
@@ -18,6 +18,10 @@
     "gate": {
       "on": { ".read": "auth != null", ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid", ".validate": "newData.isBoolean()" },
       "password": { ".read": "auth != null && root.child('db/config/owner/id').val() === auth.uid", ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid", ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 40" }
+    },
+    "ownerxfer": {
+      ".read": "auth != null && root.child('db/config/owner/id').val() === auth.uid",
+      ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid"
     },
     "members": {
       "$uid": {

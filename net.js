@@ -49,8 +49,10 @@
       rtdb=firebase.database();
       const ownRef=rtdb.ref('db/config/owner');
       if(location.hash==='#claim'){ // the owner opens the site once with #claim to become the owner
-        try{await ownRef.transaction(cur=>cur?undefined:{id:uid});}catch(e){}
         history.replaceState(null,'',location.pathname+location.search);
+        let cur=null;try{cur=(await ownRef.get()).val();}catch(e){}
+        if(!cur){try{await ownRef.transaction(c=>c?undefined:{id:uid});}catch(e){}}
+        else if(cur.id!==uid)await askMoveCode(ownRef); // already owned: moving the owner here needs the move code
       }
       ownRef.on('value',s=>{const v=s.val();ownerId=v&&typeof v.id==='string'?v.id:null;});
       try{const v=(await ownRef.get()).val();ownerId=v&&v.id||null;}catch(e){}
@@ -100,6 +102,26 @@
       box.querySelector('.solo').onclick=()=>{box.remove();done(false);};
     });
   }
+  // Moving the owner to this browser: type the move code made in the owner's current browser.
+  function askMoveCode(ownRef){
+    return new Promise(done=>{
+      const box=document.createElement('div');
+      box.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(38,32,63,.75);font-family:Nunito,system-ui,sans-serif';
+      box.innerHTML='<form style="background:#fffaf2;color:#26203f;border:3px solid #26203f;border-radius:20px;padding:22px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 #26203f">'+
+        '<div style="font:24px \'Lilita One\',\'Arial Black\',sans-serif;color:#ff5d8f">Move the owner here</div>'+
+        '<div style="font-weight:800">This game already has an owner. To move the owner (and the Founder skin) to this browser, type the move code from the owner\'s menu.</div>'+
+        '<input type="text" autocomplete="off" autocapitalize="characters" placeholder="Move code" style="font:inherit;font-size:18px;letter-spacing:.15em;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid #26203f">'+
+        '<div class="m" aria-live="polite" style="font-weight:800;color:#c92a5a;min-height:1.2em"></div>'+
+        '<button type="submit" style="font:inherit;font-weight:800;font-size:16px;padding:10px;border-radius:12px;border:2px solid #26203f;background:#ff5d8f;color:#fff;cursor:pointer">Move owner here</button>'+
+        '<button type="button" class="no" style="font:inherit;font-weight:800;padding:8px;border-radius:12px;border:2px solid #26203f;background:#fff;color:#26203f;cursor:pointer">Cancel</button></form>';
+      document.body.appendChild(box);
+      const f=box.querySelector('form'),inp=box.querySelector('input'),m=box.querySelector('.m');setTimeout(()=>inp.focus(),50);
+      f.onsubmit=async e=>{e.preventDefault();const code=inp.value.trim().toUpperCase();if(!code)return;m.textContent='Checking…';
+        try{await ownRef.set({id:uid,code});ownerId=uid;try{await rtdb.ref('ownerxfer').remove();}catch(_){}box.remove();done(true);}
+        catch(err){m.textContent='That code is wrong or too old. Make a new one in the owner\'s menu.';inp.select();}};
+      box.querySelector('.no').onclick=()=>{box.remove();done(false);};
+    });
+  }
   // Owner-only controls for the game password, added to the menu.
   function ownerPanel(){
     const anchor=document.getElementById('xfer');if(!anchor||document.getElementById('gatePanel'))return;
@@ -108,7 +130,9 @@
       '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><div class="prog st"></div>'+
       '<div style="display:flex;gap:8px"><input type="text" maxlength="40" autocomplete="off" placeholder="New password" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--ink)">'+
       '<button type="button" class="buy set">Set</button></div><button type="button" class="buy off">Turn password off</button>'+
-      '<div class="prog">Changing the password kicks out everyone until they type the new one.</div></div>';
+      '<div class="prog">Changing the password kicks out everyone until they type the new one.</div>'+
+      '<div style="font-weight:800;font-size:13px;margin-top:8px">Move the owner to another browser</div>'+
+      '<button type="button" class="buy mv">Make a move code</button><div class="prog mvt" aria-live="polite"></div></div>';
     anchor.after(d);
     const st=d.querySelector('.st'),inp=d.querySelector('input');
     const show=()=>Promise.all([rtdb.ref('gate/on').get(),rtdb.ref('gate/password').get()]).then(([a,b])=>{
@@ -116,6 +140,12 @@
     d.querySelector('.set').onclick=async()=>{const pw=inp.value.trim();if(pw.length<3){st.textContent='Use at least 3 letters or numbers.';return;}
       try{await rtdb.ref('gate/password').set(pw);await rtdb.ref('gate/on').set(true);inp.value='';}catch(e){st.textContent='Could not save it. Try again.';return;}show();};
     d.querySelector('.off').onclick=async()=>{try{await rtdb.ref('gate/on').set(false);}catch(e){}show();};
+    d.querySelector('.mv').onclick=async()=>{const t=d.querySelector('.mvt');const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';
+      const rnd=crypto.getRandomValues(new Uint32Array(6));for(const x of rnd)code+=A[x%A.length];
+      try{await rtdb.ref('ownerxfer').set({code,until:Date.now()+10*60*1000});}catch(e){t.textContent='Could not make a code. Try again.';return;}
+      t.innerHTML='';const a=document.createElement('div');a.style.cssText='font:800 22px ui-monospace,monospace;letter-spacing:.2em;color:var(--ink)';a.textContent=code;
+      const b=document.createElement('div');b.textContent='In the other browser, open '+location.origin+location.pathname+'#claim and type this code within 10 minutes. This browser stops being the owner after that.';
+      t.append(a,b);};
     show();
   }
 

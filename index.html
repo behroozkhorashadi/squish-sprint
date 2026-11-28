@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795829736"></script>
-<script src="net.js?v=1795829736"></script>
+<script src="firebase-config.js?v=1795830278"></script>
+<script src="net.js?v=1795830278"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -491,7 +491,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:29,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:30,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,n:race.n||1,sel:race.sel||null,bseed:race.bseed||null,
     top5:race.top5||null,it:race.it||null,tagT:race.tagT||0,itMs:race.itMs?Object.entries(race.itMs).map(([k,v])=>[k,Math.round(v)]):null};
@@ -1497,8 +1497,12 @@ function skinExtras(g,id,w,h,t,under){
   if(!under&&id==='tiger'){g.save();blobPath(g,w,h);g.clip();g.fillStyle='#26203f';
     for(const [x,y,s] of [[-.5,-.7,1],[.5,-.6,-1],[-.5,-.35,1],[.5,-.25,-1],[-.5,-.1,1]]){g.beginPath();g.moveTo(w*x,h*y);g.quadraticCurveTo(w*(x+s*.18),h*(y-.03),w*(x+s*.26),h*(y+.04));g.quadraticCurveTo(w*(x+s*.15),h*(y+.03),w*x,h*(y+.07));g.closePath();g.fill();}
     g.restore();return;}
-  if(!under&&id==='neon'){const hue=(t*90)%360;g.save();g.shadowColor=`hsl(${hue},100%,60%)`;g.shadowBlur=w*.25;g.strokeStyle=`hsl(${hue},100%,65%)`;g.lineWidth=Math.max(2,w*.07);
-    blobPath(g,w*.9,h*.9);g.translate(0,0);g.stroke();g.restore();return;}
+  if(id==='neon'){const hue=(t*90)%360,pulse=.85+.15*Math.sin(t*5);
+    if(under){const r=w*(.95+.08*Math.sin(t*5)),gr=g.createRadialGradient(0,-h*.5,w*.25,0,-h*.5,r); // bright halo behind the body
+      gr.addColorStop(0,`hsla(${hue},100%,60%,.75)`);gr.addColorStop(.6,`hsla(${hue},100%,60%,.3)`);gr.addColorStop(1,`hsla(${hue},100%,60%,0)`);g.fillStyle=gr;g.beginPath();g.arc(0,-h*.5,r,0,7);g.fill();return;}
+    g.save();g.shadowColor=`hsl(${hue},100%,60%)`;g.shadowBlur=w*.5*pulse;g.strokeStyle=`hsl(${hue},100%,62%)`;g.lineWidth=Math.max(3,w*.11);
+    blobPath(g,w*.88,h*.9);g.stroke();g.stroke();g.shadowBlur=0;g.strokeStyle=`hsla(${hue},100%,88%,.9)`;g.lineWidth=Math.max(1,w*.035);g.stroke(); // white-hot core line
+    g.restore();return;}
   if(!under&&id==='diamond'){g.save();blobPath(g,w,h);g.clip();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=Math.max(1,w*.025);
     g.beginPath();g.moveTo(-w*.5,-h*.5);g.lineTo(0,-h*.2);g.lineTo(w*.5,-h*.55);g.moveTo(0,-h);g.lineTo(0,-h*.2);g.moveTo(-w*.25,-h*.9);g.lineTo(-w*.3,0);g.moveTo(w*.25,-h*.9);g.lineTo(w*.3,0);g.stroke();
     g.restore();g.fillStyle='#fff';const tw=.5+.5*Math.sin(t*6);g.globalAlpha=tw;star(g,w*.28,-h*.78,w*.08,w*.025);g.fill();g.globalAlpha=1;return;}

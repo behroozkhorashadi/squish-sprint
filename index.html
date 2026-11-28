@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795835439"></script>
-<script src="net.js?v=1795835439"></script>
+<script src="firebase-config.js?v=1795836149"></script>
+<script src="net.js?v=1795836149"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -532,7 +532,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:37,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:38,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1893,8 +1893,8 @@ function bananaHit(p,list){const cx=p.x+P.w/2,feet=p.y+P.h;for(const b of list){
 
 /* ---- dash bumps (King of the Hill, Coin Rush) ---- */
 const BUMP_MODES=m=>m==='koth'||m==='rush';
-function bumpFrom(p,others){if(p.bumpT>0||p.dead)return null;
-  for(const o of others){if(!o.dash||o.dead)continue;if(Math.abs(o.x-p.x)<P.w*1.1&&Math.abs(o.y-p.y)<P.h){const s=Math.sign(p.x-o.x)||o.face||1;p.vx=s*15;p.vy=-11;p.ground=false;p.dashT=0;p.slip=.35;p.bumpT=.7;return o;}}return null;}
+function bumpFrom(p,others){if(p.bumpT>0||p.dead)return null;const k=race&&race.mode==='koth'?.65:1;
+  for(const o of others){if(!o.dash||o.dead)continue;if(Math.abs(o.x-p.x)<P.w*1.1&&Math.abs(o.y-p.y)<P.h){const s=Math.sign(p.x-o.x)||o.face||1;p.vx=s*15*k;p.vy=-11*k;p.ground=false;p.dashT=0;p.slip=.35;p.bumpT=.7;return o;}}return null;}
 
 /* ---- emotes ---- */
 const EMOTES=['👋','😂','💃','❤️','😎','🔥'],EMOTE_KEYS={KeyQ:0,KeyE:1,KeyR:2,KeyF:3,KeyG:4,KeyT:5};
@@ -2058,10 +2058,13 @@ function navInput(b,tx,ty){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
 function seekInput(b,tx,ty,dt){const p=b.p,cx=p.x+P.w/2,feet=p.y+P.h,dx=tx-cx;let dir=Math.abs(dx)<.35?0:Math.sign(dx),jump=false;
   if(ty<feet-1&&Math.abs(dx)<3.5)jump=true;if(ty<feet-1&&Math.abs(dx)<1.2)dir=0;return dirInput(p,L,dir,jump);}
 function kothBotInput(b,i,dt){const p=b.p,m=b.mem;const h=hillNow(L.tt*1000);if(!h)return NOI;
-  m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.08+(1-m.skill)*.2;
-  let inp=seekInput(b,(h.x0+h.x1+1)/2+((i%3)-1)*1.2,h.y,dt);
+  m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.15+(1-m.skill)*.3;
+  const el=L.tt*1000,going=(Math.floor(el/8000)+i)%2===0; // take turns: about half the bots head for the hill at once
+  let inp;
+  if(going)inp=seekInput(b,(h.x0+h.x1+1)/2+((i%3)-1)*1.2,h.y,dt);
+  else{if(m.goal==null||Math.abs(m.goal-(p.x+P.w/2))<1||Math.random()<.02)m.goal=3+Math.random()*(L.W-6);inp=dirInput(p,L,Math.sign(m.goal-(p.x+P.w/2)),Math.random()<.03);}
   if(onHill({x:p.x,y:p.y},h)){const foe=participants().find(q=>q.id!=='b'+i&&!q.dead&&onHill(q,h));
-    if(foe&&Math.abs(foe.x-p.x)<2.5&&Math.random()<m.skill*.5){inp=dirInput(p,L,Math.sign(foe.x-p.x)||1,false);inp.d=true;}}
+    if(foe&&Math.abs(foe.x-p.x)<2.5&&Math.random()<m.skill*(foe.bot==null?.08:.15)){inp=dirInput(p,L,Math.sign(foe.x-p.x)||1,false);inp.d=true;}}
   m.last=inp;return inp;}
 function lavaBotInput(b,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
   m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.06+(1-m.skill)*.16;
@@ -2069,15 +2072,23 @@ function lavaBotInput(b,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
   let inp;if(best){const dx=best.x-cx;inp=dirInput(p,L,Math.abs(dx)<.4?0:Math.sign(dx),Math.abs(dx)<2.2&&Math.random()<.35+m.skill*.5);}
   else{m.wd=m.wd||1;if(cx<3||cx>L.W-3)m.wd=cx<3?1:-1;inp=dirInput(p,L,m.wd,false);}
   if(!p.ground&&p.vy<0)inp.j=true;m.last=inp;return inp;}
-function rushBotInput(b,i,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2;
+function rushBotInput(b,i,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2,id='b'+i;
   if(!p.ground&&m.coin!=null){const a=navInput(b,m.coin.x,m.coin.y+.75);if(a)return a;} // in the air: keep following the route
-  m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.1+(1-m.skill)*.25;
-  const got=new Set(race.cg||[]),S=navSegs(L),cur=navSegAt(L,cx,p.y+P.h);let best=null,bd=1e9;
-  for(const c of rushCoins(L.tt*1000)){if(got.has(c.k))continue;const tg=navSegAt(L,c.x,c.y+.75);let d;
-    if(cur>=0&&tg>=0){const r=cur===tg?{cost:0}:navPath(L,cur,tg);if(!r)continue;d=r.cost*6+Math.abs(c.x-cx)*.5;}else d=Math.abs(c.x-cx)+Math.abs(c.y-p.y)*3;
-    d+=((c.k*7+i*13)%5);if(d<bd){bd=d;best=c;}}
+  m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.08+(1-m.skill)*.15;
+  const t=L.tt,got=new Set(race.cg||[]),cur=navSegAt(L,cx,p.y+P.h),others=participants().filter(q=>q.id!==id&&!q.dead);
+  let best=null,bd=1e9;
+  for(const c of rushCoins(t*1000)){if(got.has(c.k))continue;const tg=navSegAt(L,c.x,c.y+.75);let cost;
+    if(cur>=0&&tg>=0){const r=cur===tg?{cost:0}:navPath(L,cur,tg);if(!r)continue;cost=r.cost;}else cost=3;
+    const eta=cost*.9+Math.abs(c.x-cx)/9;                 // about how many seconds to get there
+    if(c.k*.75+15-t<eta+.3)continue;                       // it would vanish before I arrive
+    let d=eta*10;const mine=Math.abs(cx-c.x)+Math.abs(p.y-c.y)*1.5;
+    if(others.some(q=>Math.abs(q.x+P.w/2-c.x)+Math.abs(q.y-c.y)*1.5<mine-2))d+=12; // someone closer will get it first
+    d+=((c.k*7+i*13)%3)*.5;if(d<bd){bd=d;best=c;}}
   m.coin=best;let inp=best?navInput(b,best.x,best.y+.75):null;
   if(!inp)inp=best?seekInput(b,best.x,best.y+.75,dt):dirInput(p,L,(m.wd=m.wd||1),false);
+  if(best&&p.ground&&cur>=0&&cur===navSegAt(L,best.x,best.y+.75)&&Math.abs(best.x-cx)>4&&Math.random()<m.skill)inp=Object.assign({},inp,{d:true}); // dash along the floor to far coins
+  const cs=race.cs||{},mark=others.find(q=>q.bot==null&&(cs[q.id]||0)>0&&Math.abs(q.x-p.x)<2.2&&Math.abs(q.y-p.y)<.8);
+  if(mark&&p.ground&&Math.random()<m.skill*.25){const d=Math.sign(mark.x-p.x)||1;inp={l:d<0,r:d>0,j:false,d:true};} // shove a player who has coins
   m.last=inp;return inp;}
 function freezeBotInput(b,i,dt){const p=b.p,m=b.mem,id='b'+i,cx=p.x;
   if((race.fz||[]).includes(id))return NOI;
@@ -2099,7 +2110,7 @@ function hostNewModes(now){
   const el=now-race.start,all=participants();
   if(m==='lava'){const alive=all.filter(q=>!q.dead&&q.ft==null);if((el>1500&&alive.length<=1&&all.length>1)||alive.length===0||el>LAVA_TIME||(el>1500&&!alive.some(q=>q.bot==null))){race.end=now;publish(true);}return true;}
   if(m==='koth'){race.km=race.km||{};const h=hillNow(el),on=all.filter(q=>onHill(q,h)),dt=now-(race.accT||now);race.accT=now;
-    race.hk=on.length===1?on[0].id:on.length>1?'*':null;if(on.length===1)race.km[on[0].id]=(race.km[on[0].id]||0)+dt;
+    race.hk=on.length===1?on[0].id:on.length>1?'*':null;for(const q of on)race.km[q.id]=(race.km[q.id]||0)+(on.length===1?dt:dt*.5); // alone: full points, sharing: half
     if(el>KOTH_TIME){race.end=now;publish(true);}return true;}
   if(m==='rush'){race.cs=race.cs||{};race.cc=race.cc||{};const cg=new Set(race.cg||[]);let changed=false;
     const claim=(id,k)=>{if(cg.has(k))return;cg.add(k);race.cc[id]=(race.cc[id]||0)+1;changed=true;};
@@ -2297,7 +2308,7 @@ function resultTextNew(r){const m=race.mode;
   return null;}
 function resultsTitle(){if(race.relay)return tr('Relay Results');if(race.mode==='freeze')return race.itWin?tr('IT wins!'):tr('Runners win!');return race.mode==='race'?tr('Results'):modeName(race.mode);}
 function modeHint(){const m=race.mode;if(m==='sd')return tr('Stay alive! Survive to win {n} coins.',{n:SD_PRIZE});if(m==='tag')return tr("Don't be IT when time runs out!");
-  if(m==='koth')return tr('Stand on the glowing hill alone to score. Dash into people to knock them off!');if(m==='lava')return tr('The lava is rising! Climb! Blue platforms move, pink ones blink and vanish!');
+  if(m==='koth')return tr('Stand on the glowing hill to score: double when you are alone. Dash to knock people off!');if(m==='lava')return tr('The lava is rising! Climb! Blue platforms move, pink ones blink and vanish!');
   if(m==='rush')return tr('Grab the most coins! Dash into people to make them drop coins.');if(m==='freeze')return tr('IT freezes you. Touch frozen friends to unfreeze them! You get 3 seconds to run.');
   if(race.relay)return relayLeg(myId())===2?tr('You run the second half. Wait for your teammate!'):relayLeg(myId())===1?tr('Run to the HANDOFF sign, then your teammate runs!'):tr('Teams of two! The first runner hands off halfway.');
   if(race.cl)return tr('A custom level made by a player!');
@@ -2305,7 +2316,7 @@ function modeHint(){const m=race.mode;if(m==='sd')return tr('Stay alive! Survive
 function hudNew(list,top){const m=race.mode,el=hostNow()-race.start;
   if(m==='lava'){txt(tr('Alive: {n}',{n:list.filter(r=>r.ft==null&&!r.dead).length}),18,top+38,24,'#fff','left');if(me.racing&&me.rid===race.id&&me.p.dead)txt(tr('You fell in the lava! Watch the rest.'),VW/2,VH*.42,26,'#ff4b4b');}
   if(m==='koth'){txt(tr('Your hill time: {t}',{t:fmt(((race.km||{})[myId()]||0)/1000)}),18,top+38,16,'#fff','left','800');const hk=race.hk,who=hk&&hk!=='*'?list.find(r=>r.id===hk):null;
-    txt(hk==='*'?tr('Contested!'):who?(who.me?tr('You are the King!'):tr('{name} is the King',{name:who.name})):tr('Get on the hill!'),VW/2,top+64,22,hk==='*'?'#ff4b4b':'#ffd65a');
+    txt(hk==='*'?tr('Shared hill: half points!'):who?(who.me?tr('You are the King!'):tr('{name} is the King',{name:who.name})):tr('Get on the hill!'),VW/2,top+64,22,hk==='*'?'#ff4b4b':'#ffd65a');
     const left=15-((el/1000)%15);if(left<4)txt(tr('The hill moves in {n}…',{n:Math.ceil(left)}),VW/2,top+90,16,'#fff','center','800');}
   if(m==='rush')txt(tr('Coins: {n}',{n:(race.cs||{})[myId()]||0}),18,top+38,24,'#ffd65a','left');
   if(m==='freeze'){const its=race.its||[],mine=its.includes(myId()),fz=(race.fz||[]).includes(myId()),run=list.filter(r=>!its.includes(r.id));

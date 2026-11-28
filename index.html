@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795834415"></script>
-<script src="net.js?v=1795834415"></script>
+<script src="firebase-config.js?v=1795835001"></script>
+<script src="net.js?v=1795835001"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -330,6 +330,7 @@ function step(p,inp,L,dt,ev){
       else if(b){p.vy=-P.bounceV;p.bounced=true;p.dashLeft=M.dashes;p.canDash=true;ev&&ev.push('bounce');}
       else{if(!was&&p.vy>9)ev&&ev.push('land');p.vy=0;p.ground=true;p.bounced=false;if(sp){if(p.boost<=0)ev&&ev.push('boost');p.boost=.7;}}}}
   else if(p.vy<0){const cy=Math.floor(p.y);for(let x=x0;x<=x1;x++)if(solid(L,x,cy)){p.y=cy+1;p.vy=0;break;}}
+  if(L.dplats&&p.vy>=0&&!p.ground)dplatLand(p,L,prevB,dt);
   p.wall=0;
   if(!p.ground){const ya=Math.floor(p.y+.1),yb=Math.floor(p.y+P.h-.1);for(let y=ya;y<=yb;y++){if(solid(L,Math.floor(p.x+P.w+.05),y))p.wall=1;if(solid(L,Math.floor(p.x-.05),y))p.wall=-1;}}
   y0=Math.floor(p.y);y1=Math.floor(p.y+P.h-EPS);
@@ -531,7 +532,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:34,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:35,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1981,16 +1982,26 @@ function genNewArena(seed,mode){
     row(3,9,12,T.CL);row(34,40,12,T.CL);row(10,14,9,T.CL);row(29,33,9,T.CL);row(19,24,7,T.CL);set(12,g-1,T.B);set(31,g-1,T.B);
     const hills=[{x0:18,x1:23,y:12},{x0:3,x1:9,y:12},{x0:34,x1:40,y:12}];
     return {W,H,t,cps:[{x:3,y:g}],saws:[],signs:[],finishX:1e6,finishY:g,seed,theme:THEMES[(seed>>>5)%THEMES.length],tt:0,arena:mode,spawns:[4,8,13,27,31,36,40,6,38,20],hills,hillOrder:[0,1,2].sort(()=>r()-.5)};}
-  if(mode==='lava'){const W=30,H=50,g=47,{t,row}=arenaBase(W,H,g),plats=[];let cx=15;
-    for(let y=g-3;y>=5;y-=3){cx=Math.max(6,Math.min(W-7,cx+(r()<.5?-1:1)*(4+Math.floor(r()*4))));const w=7+Math.floor(r()*3),x0=Math.max(1,cx-(w>>1)),x1=Math.min(W-2,x0+w-1);row(x0,x1,y,T.CL);plats.push({x0,x1,y});
-      if(r()<.6){const ox=cx<W/2?Math.min(W-6,cx+9+Math.floor(r()*4)):Math.max(2,cx-13-Math.floor(r()*3)),ow=4+Math.floor(r()*3);row(ox,Math.min(W-2,ox+ow-1),y,T.CL);plats.push({x0:ox,x1:Math.min(W-2,ox+ow-1),y});}}
-    return {W,H,t,cps:[{x:3,y:g}],saws:[],signs:[],finishX:1e6,finishY:g,seed,theme:THEMES[4],tt:0,arena:mode,spawns:[4,8,12,16,20,24,6,10,18,22],plats};}
+  if(mode==='lava'){const W=30,H=50,g=47,{t,row}=arenaBase(W,H,g),plats=[],dplats=[];let cx=15;
+    const add=(x0,x1,y)=>{const roll=r(),w=x1-x0+1;
+      if(y>g-7||roll<.34){row(x0,x1,y,T.CL);plats.push({x0,x1,y});}
+      else if(roll<.67){const amp=1.5+r()*2.5,lo=Math.max(1,x0-amp),hi=Math.min(W-1-w,x0+amp);dplats.push({kind:'move',x0:(lo+hi)/2,w,y,amp:Math.max(.8,(hi-lo)/2),per:3+r()*2.5,ph:r()*6.28});}
+      else dplats.push({kind:'vanish',x0,w,y,cyc:5+r()*2,off:r()*7,gone:1.8});};
+    for(let y=g-3;y>=5;y-=3){cx=Math.max(6,Math.min(W-7,cx+(r()<.5?-1:1)*(4+Math.floor(r()*4))));const w=7+Math.floor(r()*3),x0=Math.max(1,cx-(w>>1)),x1=Math.min(W-2,x0+w-1);add(x0,x1,y);
+      if(r()<.6){const ox=cx<W/2?Math.min(W-6,cx+9+Math.floor(r()*4)):Math.max(2,cx-13-Math.floor(r()*3)),ow=4+Math.floor(r()*3);add(ox,Math.min(W-2,ox+ow-1),y);}}
+    return {W,H,t,cps:[{x:3,y:g}],saws:[],signs:[],finishX:1e6,finishY:g,seed,theme:THEMES[4],tt:0,arena:mode,spawns:[4,8,12,16,20,24,6,10,18,22],plats,dplats};}
   // rush and freeze use the tag playground
   const base=genArena(seed,'tag');base.arena=mode;base.key=null;
   if(mode==='rush'){base.spots=arenaSpots(base);base.theme=THEMES[3];}
   if(mode==='freeze')base.theme=THEMES[2];
   return base;
 }
+// moving / vanishing lava platforms: where they are at time t (same for every player, from the round clock)
+function dplatAt(d,t){if(d.kind==='move'){const a=2*Math.PI*t/d.per+d.ph;return {x:d.x0+d.amp*Math.sin(a),v:d.amp*2*Math.PI/d.per*Math.cos(a),on:true,warn:false};}
+  const u=((t+d.off)%d.cyc+d.cyc)%d.cyc,on=u<d.cyc-d.gone;return {x:d.x0,v:0,on,warn:on&&u>d.cyc-d.gone-1.1};}
+function dplatLand(p,L,prevB,dt){const t=L.tt||0;for(const d of L.dplats){const s=dplatAt(d,t);if(!s.on)continue;
+  if(prevB<=d.y+.06&&p.y+P.h>=d.y&&p.x+P.w>s.x+.05&&p.x<s.x+d.w-.05){p.y=d.y-P.h;p.vy=0;p.ground=true;p.bounced=false;p.x=Math.max(1.01,Math.min(L.W-1-P.w-.01,p.x+s.v*dt));return;}}}
+function platsNow(L,t){const out=L.plats.slice();for(const d of L.dplats||[]){const s=dplatAt(d,t);if(s.on&&!s.warn)out.push({x0:s.x,x1:s.x+d.w-1,y:d.y});}return out;}
 const lavaY=el=>{const s=Math.max(0,el/1000-3);return L&&L.arena==='lava'?L.H-1.5-(0.25*s+0.0045*s*s):1e9;};
 const hillNow=el=>L&&L.hills?L.hills[L.hillOrder[Math.floor(Math.max(0,el)/15000)%3]]:null;
 function onHill(q,h){return h&&q&&!q.dead&&q.x+P.w/2>=h.x0&&q.x+P.w/2<=h.x1+1&&Math.abs(q.y+P.h-h.y)<.15;}
@@ -2018,7 +2029,7 @@ function kothBotInput(b,i,dt){const p=b.p,m=b.mem;const h=hillNow(L.tt*1000);if(
   m.last=inp;return inp;}
 function lavaBotInput(b,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
   m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.06+(1-m.skill)*.16;
-  let best=null,bd=1e9;for(const pl of L.plats){const dy=feet-pl.y;if(dy<1.5||dy>3.6)continue;const tx=Math.max(pl.x0+.8,Math.min(pl.x1+.2,cx)),d=Math.abs(tx-cx);if(d<bd){bd=d;best={x:tx,y:pl.y};}}
+  let best=null,bd=1e9;for(const pl of platsNow(L,L.tt||0)){const dy=feet-pl.y;if(dy<1.5||dy>3.6)continue;const tx=Math.max(pl.x0+.8,Math.min(pl.x1+.2,cx)),d=Math.abs(tx-cx);if(d<bd){bd=d;best={x:tx,y:pl.y};}}
   let inp;if(best){const dx=best.x-cx;inp=dirInput(p,L,Math.abs(dx)<.4?0:Math.sign(dx),Math.abs(dx)<2.2&&Math.random()<.35+m.skill*.5);}
   else{m.wd=m.wd||1;if(cx<3||cx>L.W-3)m.wd=cx<3?1:-1;inp=dirInput(p,L,m.wd,false);}
   if(!p.ground&&p.vy<0)inp.j=true;m.last=inp;return inp;}
@@ -2104,6 +2115,11 @@ function drawUpdateWorld(){
     ctx.fillStyle='#ffd65a';ctx.fillRect(x0,y0+TS*2.2-4,wpx,4);txt('👑',x0+wpx/2,y0-4,Math.round(TS*.6),'#fff');}}
   if(L.arena==='rush'){const got=new Set(race.cg||[]);for(const c of rushCoins(el)){if(got.has(c.k)||myCoinTaken.has(c.k))continue;const [sx,sy]=W2S(c.x,c.y+Math.sin(tNow*4+c.k)*.08);if(sx<-TS||sx>VW+TS)continue;
     const sq=Math.abs(Math.cos(tNow*3+c.k));ctx.fillStyle='#ffc93c';ctx.strokeStyle='#b07a00';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy,TS*.22*sq+2,TS*.22,0,0,7);ctx.fill();ctx.stroke();}}
+  if(L.arena==='lava'&&L.dplats){const t=L.tt||0;for(const d of L.dplats){const s=dplatAt(d,t),[sx,sy]=W2S(s.x,d.y),wpx=d.w*TS,hpx=TS*.42;if(sx>VW||sx+wpx<0||sy<-TS||sy>VH+TS)continue;
+      if(!s.on){ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;roundRect(ctx,sx,sy,wpx,hpx,hpx/2);ctx.stroke();ctx.restore();continue;}
+      ctx.globalAlpha=s.warn?(Math.sin(tNow*28)>0?.95:.3):1;ctx.fillStyle=d.kind==='move'?'#bfe9ff':'#ffd1e6';ctx.strokeStyle='#26203f';ctx.lineWidth=2.5;roundRect(ctx,sx,sy,wpx,hpx,hpx/2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#26203f';ctx.font=`900 ${Math.round(hpx*.8)}px Nunito,system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(d.kind==='move'?'◀ ▶':'!',sx+wpx/2,sy+hpx/2+1);ctx.textBaseline='alphabetic';ctx.globalAlpha=1;}}
   if(L.arena==='lava'){const ly=lavaY(el),[,sy]=W2S(0,ly);if(sy<VH){ctx.fillStyle='#ff5a1f';ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=VW+20;x+=20)ctx.lineTo(x,sy+Math.sin(x*.05+tNow*4)*5);ctx.lineTo(VW,VH);ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(255,214,90,.6)';for(let x=0;x<VW;x+=37){const b=(tNow*1.3+x*.013)%1;ctx.beginPath();ctx.arc(x+10,sy+10+b*30,4*(1-b)+1,0,7);ctx.fill();}
     ctx.fillStyle='rgba(180,30,0,.45)';ctx.fillRect(0,sy+30,VW,VH);}}
@@ -2239,7 +2255,7 @@ function resultTextNew(r){const m=race.mode;
   return null;}
 function resultsTitle(){if(race.relay)return tr('Relay Results');if(race.mode==='freeze')return race.itWin?tr('IT wins!'):tr('Runners win!');return race.mode==='race'?tr('Results'):modeName(race.mode);}
 function modeHint(){const m=race.mode;if(m==='sd')return tr('Stay alive! Survive to win {n} coins.',{n:SD_PRIZE});if(m==='tag')return tr("Don't be IT when time runs out!");
-  if(m==='koth')return tr('Stand on the glowing hill alone to score. Dash into people to knock them off!');if(m==='lava')return tr('The lava is rising! Climb to stay alive!');
+  if(m==='koth')return tr('Stand on the glowing hill alone to score. Dash into people to knock them off!');if(m==='lava')return tr('The lava is rising! Climb! Blue platforms move, pink ones blink and vanish!');
   if(m==='rush')return tr('Grab the most coins! Dash into people to make them drop coins.');if(m==='freeze')return tr('IT freezes you. Touch frozen friends to unfreeze them! You get 3 seconds to run.');
   if(race.relay)return relayLeg(myId())===2?tr('You run the second half. Wait for your teammate!'):relayLeg(myId())===1?tr('Run to the HANDOFF sign, then your teammate runs!'):tr('Teams of two! The first runner hands off halfway.');
   if(race.cl)return tr('A custom level made by a player!');

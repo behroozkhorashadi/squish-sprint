@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795832073"></script>
-<script src="net.js?v=1795832073"></script>
+<script src="firebase-config.js?v=1795834083"></script>
+<script src="net.js?v=1795834083"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -530,7 +530,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:32,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:33,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -546,7 +546,9 @@ function netUpdate(){
     const c=[];
     for(const p of ps){if(p.kind!=='viewer')continue;
       if(p.sameTab){if(inGame&&!document.hidden)c.push({peer:p.peer,hosting:isHost&&!!race});continue;}
-      const pr=p.presence;if(!pr||pr.g!==1||!pr.vis)continue;c.push({peer:p.peer,hosting:!!pr.race});}
+      const pr=p.presence;if(!pr||pr.g!==1||!pr.vis)continue;
+      if(pr.race&&(!Number.isFinite(pr.hn)||Math.abs(Date.now()-pr.hn)>30000))continue; // a host that stopped updating (closed, frozen or a leftover ghost) is never followed
+      c.push({peer:p.peer,hosting:!!pr.race});}
     c.sort((a,b)=>(b.hosting-a.hosting)||(a.peer<b.peer?-1:a.peer>b.peer?1:0));
     hostPeer=c.length?c[0].peer:null;
   }

@@ -13,7 +13,7 @@
 
   // a player in a game sends updates several times a second; one that has gone quiet for 15s is a leftover, not a player
   const STALE=15000;
-  const live=p=>p.isMe||!(p.presence&&p.presence.g===1)||Date.now()-p.updatedAt<STALE;
+  const live=p=>p.isMe||!(p.presence&&p.presence.g===1)||(Number.isFinite(p.hb)?Math.floor(Date.now()/5000)-p.hb<9:Date.now()-p.updatedAt<STALE); // hb: the heartbeat the player's own game writes (5 s steps); 9 steps = 45 s without a write = gone
   setInterval(()=>{if([...peers.values()].some(p=>!live(p))||snap.length!==[...peers.values()].filter(live).length)rebuild();},3000);
   function rebuild(){
     snap=Object.freeze([...peers.values()].filter(live).map(p=>Object.freeze({...p})));
@@ -23,7 +23,7 @@
     const v=s.val();if(!v||typeof v.p!=='string'||typeof v.by!=='string')return null;
     let pr=null;try{pr=JSON.parse(v.p);}catch(e){return null;}
     const me=s.key===peerId;
-    return {peer:s.key,by:v.by,isMe:me,sameTab:me,kind:'viewer',guest:false,presence:Object.freeze(pr),updatedAt:Date.now()};
+    return {peer:s.key,by:v.by,isMe:me,sameTab:me,kind:'viewer',guest:false,presence:Object.freeze(pr),updatedAt:Date.now(),hb:Number(v.h)};
   }
   function write(){
     timer=0;if(!myRef||!conn)return;lastWrite=Date.now();pending=false;

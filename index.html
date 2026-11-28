@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795830278"></script>
-<script src="net.js?v=1795830278"></script>
+<script src="firebase-config.js?v=1795830695"></script>
+<script src="net.js?v=1795830695"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -491,7 +491,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:30,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:31,e:lastErr||null,vote:myVote,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,n:race.n||1,sel:race.sel||null,bseed:race.bseed||null,
     top5:race.top5||null,it:race.it||null,tagT:race.tagT||0,itMs:race.itMs?Object.entries(race.itMs).map(([k,v])=>[k,Math.round(v)]):null};
@@ -971,7 +971,7 @@ function drawBlob(x,y,vx,vy,ground,face,color,name,isMe,seed,fin,look){
   drawTopBack(ctx,backTop(look),w,h,face,tNow);
   ctx.fillStyle='rgba(38,32,63,.18)';ctx.beginPath();ctx.ellipse(0,1,w*.5,TS*.07,0,0,7);ctx.fill();
   ctx.beginPath();ctx.moveTo(-w/2,0);ctx.bezierCurveTo(-w/2,-h*.78,-w*.36,-h,0,-h);ctx.bezierCurveTo(w*.36,-h,w/2,-h*.78,w/2,0);ctx.quadraticCurveTo(0,h*.07,-w/2,0);ctx.closePath();
-  if(look.glow){ctx.save();ctx.shadowColor=look.glow;ctx.shadowBlur=w*(.55+.15*Math.sin(tNow*4+seed));ctx.fillStyle=look.glow;ctx.fill();ctx.fill();ctx.restore();}
+  if(look.glow)drawGlow(ctx,look.glow,w,h,tNow+seed);
   ctx.fillStyle=skinFill(ctx,look.skin,color,w,h,tNow);ctx.fill();ctx.lineWidth=Math.max(2,TS*.07);ctx.strokeStyle='#26203f';ctx.stroke();
   skinExtras(ctx,look.skin,w,h,tNow,false);
   drawTop(ctx,look.top,w,h,face,tNow);
@@ -1002,6 +1002,13 @@ function drawRide(g,kind,w,face,wx,front){
     g.fillStyle='#ff5d8f';g.fillRect(-half*.5,deckY-u*.005,half,u*.03);}
   const spin=wx*3;for(const sx of [-half*.68,half*.68]){g.fillStyle='#26203f';g.beginPath();g.arc(sx,-wr*.6,wr,0,7);g.fill();
     g.strokeStyle='#f2e14c';g.lineWidth=Math.max(1,u*.025);g.beginPath();g.moveTo(sx,-wr*.6);g.lineTo(sx+Math.cos(spin)*wr*.75,-wr*.6+Math.sin(spin)*wr*.75);g.stroke();}
+}
+// Bought Glow: a soft colored halo plus a strong pulsing glow around the body. Leaves the blob shape as the current path.
+function drawGlow(g,col,w,h,t){
+  const c=hexRGB(col)||[125,249,255],rgb=c.join(','),pulse=.85+.15*Math.sin(t*4),r=w*(1.25+.08*Math.sin(t*4));
+  g.save();const gr=g.createRadialGradient(0,-h*.5,w*.2,0,-h*.5,r);gr.addColorStop(0,`rgba(${rgb},.95)`);gr.addColorStop(.55,`rgba(${rgb},.55)`);gr.addColorStop(1,`rgba(${rgb},0)`);
+  g.fillStyle=gr;g.beginPath();g.arc(0,-h*.5,r,0,7);g.fill();
+  blobPath(g,w,h);g.shadowColor=col;g.shadowBlur=w*1.0*pulse;g.fillStyle=col;g.fill();g.fill();g.fill();g.restore();blobPath(g,w,h);
 }
 function trail(r){
   for(let k=3;k>=1;k--){const x=(r.x-r.face*k*.42-cam.x)*TS,y=(r.y-cam.y)*TS;ctx.globalAlpha=.18*(4-k);ctx.fillStyle=dispColor(r.color);
@@ -1569,7 +1576,7 @@ function renderHero(){
   g.save();g.translate(W/2,base-bob);
   skinExtras(g,lk.skin,w,h,t,true);drawTopBack(g,backTop(lk),w,h,1,t);
   blobPath(g,w,h);
-  if(lk.glow){g.save();g.shadowColor=lk.glow;g.shadowBlur=w*(.45+.12*Math.sin(t*4));g.fillStyle=lk.glow;g.fill();g.fill();g.restore();}
+  if(lk.glow)drawGlow(g,lk.glow,w,h,t);
   g.fillStyle=skinFill(g,lk.skin,col,w,h,t);g.fill();g.lineWidth=4;g.strokeStyle='#26203f';g.stroke();
   skinExtras(g,lk.skin,w,h,t,false);drawTop(g,lk.top,w,h,1,t);
   if(lk.skin!=='founder'){g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(-w*.2,-h*.72,w*.1,h*.09,-.5,0,7);g.fill();}
@@ -1588,7 +1595,7 @@ function previewBlob(c,look){look=withBuiltIns(look);
   skinExtras(g,look.skin,w,h,t,true);
   drawTopBack(g,backTop(look),w,h,1,t);
   g.beginPath();g.moveTo(-w/2,0);g.bezierCurveTo(-w/2,-h*.78,-w*.36,-h,0,-h);g.bezierCurveTo(w*.36,-h,w/2,-h*.78,w/2,0);g.quadraticCurveTo(0,h*.07,-w/2,0);g.closePath();
-  if(look.glow){g.save();g.shadowColor=look.glow;g.shadowBlur=18;g.fillStyle=look.glow;g.fill();g.restore();}
+  if(look.glow)drawGlow(g,look.glow,w,h,t);
   g.fillStyle=skinFill(g,look.skin,myColor,w,h,t);g.fill();g.lineWidth=3;g.strokeStyle='#26203f';g.stroke();
   skinExtras(g,look.skin,w,h,t,false);
   drawTop(g,look.top,w,h,1,t);

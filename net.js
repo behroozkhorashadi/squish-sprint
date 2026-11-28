@@ -167,7 +167,11 @@
       onSnapshot(f,err){const h=s=>f(wrap(s));ref.on('value',h,e=>err&&err(e));return()=>ref.off('value',h);}
     };
   };
-  const db={doc};
+  const collection=path=>({
+    doc:id=>doc(path+"/"+id),
+    onSnapshot(f,err){const ref=rtdb.ref("db/"+path);const h=s=>{const v=s.val()||{};f({docs:Object.keys(v).map(k=>({id:k,data:()=>v[k]}))});};ref.on("value",h,e=>err&&err(e));return()=>ref.off("value",h);}
+  });
+  const db={doc,collection};
 
   window.claude={use:async name=>{
     await init();if(!ok)return null;

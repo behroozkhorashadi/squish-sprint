@@ -13,6 +13,18 @@
         "owner": { ".write": "auth != null && newData.child('id').val() === auth.uid && (!data.exists() || data.child('id').val() === auth.uid || (newData.child('code').isString() && newData.child('code').val() === root.child('ownerxfer/code').val() && now < root.child('ownerxfer/until').val()))" },
         "brothers": { ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid" },
         "sisters": { ".write": "auth != null && root.child('db/config/owner/id').val() === auth.uid" }
+      },
+      "lb": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n','w','k']) && newData.child('n').isString() && newData.child('n').val().length <= 14 && newData.child('w').isNumber() && newData.child('w').val() >= 0 && newData.child('w').val() <= 100000 && newData.child('k').isString() && newData.child('k').val().length <= 12 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 12))"
+        }
+      },
+      "levels": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n','d']) && newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('d').isString() && newData.child('d').val().length <= 20000"
+        }
       }
     },
     "gate": {

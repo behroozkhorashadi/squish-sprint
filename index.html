@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795835001"></script>
-<script src="net.js?v=1795835001"></script>
+<script src="firebase-config.js?v=1795835439"></script>
+<script src="net.js?v=1795835439"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -532,7 +532,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:35,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:37,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -2019,6 +2019,42 @@ function partnerGone(id){const t=relayTeam(id);if(!t)return true;const pid=t[0]=
 function makeTeams(){const ids=[...participants().map(q=>q.id)];const r=rng((race.seed^0xabc)>>>0);ids.sort(()=>r()-.5);const out=[];for(let i=0;i<ids.length;i+=2)out.push(ids.slice(i,i+2));return out;}
 
 /* ---- bot brains for the new modes ---- */
+/* ---- bot route planning: surfaces you can stand on, and how to get from one to another ---- */
+function navSegs(L){if(L.navSegs)return L.navSegs;const S=[];
+  const ok=(x,y)=>{const v=tile(L,x,y),a=tile(L,x,y-1);return (solidV(v)||v===T.CL)&&!solid(L,x,y-1)&&a!==T.CL&&a!==T.K&&!solid(L,x,y-2);};
+  for(let y=1;y<L.H;y++){let x=1;while(x<L.W-1){if(!ok(x,y)){x++;continue;}const pad=tile(L,x,y)===T.B;let x1=x;
+      while(x1+1<L.W-1&&ok(x1+1,y)&&((tile(L,x1+1,y)===T.B)===pad))x1++;S.push({x0:x,x1,y,cloud:tile(L,x,y)===T.CL,pad});x=x1+1;}}
+  const clear=(x,ya,yb)=>{for(let y=ya;y<=yb;y++)if(solid(L,Math.floor(x),y))return false;return true;};
+  for(const A of S){A.e=[];const amid=(A.x0+A.x1+1)/2;
+    S.forEach((B,j)=>{if(B===A)return;const bc=(B.x0+B.x1+1)/2,rise=A.y-B.y,gap=Math.max(0,B.x0-(A.x1+1),A.x0-(B.x1+1));
+      if(A.pad){if(rise>0&&rise<=7.5&&Math.abs(bc-(A.x0+.5))<=8.5&&clear(A.x0+.5,B.y,A.y-1))A.e.push({to:j,type:'bounce',lx:A.x0+.5,tx:bc});return;}
+      if(rise>0&&rise<=3.1&&gap<=3){ // jump up
+        if(B.cloud||B.pad){A.e.push({to:j,type:'jump',lx:Math.max(A.x0+.4,Math.min(A.x1+.6,bc)),tx:bc});return;}
+        const sides=gap>0?[bc>amid?A.x1+.6:A.x0+.4]:[B.x0-.75,B.x1+1.75].filter(lx=>lx>=A.x0+.3&&lx<=A.x1+.7&&clear(lx,B.y,A.y-1)); // solid blocks: jump up beside them, never under
+        if(sides.length){const lx=sides.sort((u,v)=>Math.abs(u-amid)-Math.abs(v-amid))[0];A.e.push({to:j,type:'jump',lx,tx:lx<bc?B.x0+1:B.x1,apex:gap===0});}
+        return;}
+      if(rise===0&&gap>0&&gap<=3){const lx=bc>amid?A.x1+.6:A.x0+.4;A.e.push({to:j,type:'jump',lx,tx:bc});return;}
+      const head=()=>{const xa=bc>amid?A.x1+1:B.x1+1,xb=bc>amid?B.x0:A.x0;for(let x=Math.min(xa,xb);x<=Math.max(xa,xb);x++)for(let y=A.y-4;y<A.y;y++)if(solid(L,x,y))return false;return true;};
+      if(rise<0&&gap>=2&&gap<=5&&head()){A.e.push({to:j,type:'jump',lx:bc>amid?A.x1+.6:A.x0+.4,tx:bc});return;} // wide gap going down: hop across instead of walking off
+      if(rise<0&&gap<=P.run*Math.sqrt(-2*rise/P.grav)+.5){ /* walking off only carries you so far sideways while you fall */const inside=bc>=A.x0&&bc<=A.x1+1,lx=inside?(bc<amid?A.x0-.9:A.x1+1.9):bc;A.e.push({to:j,type:'drop',lx,tx:bc});}});}
+  return L.navSegs=S;}
+function navPath(L,from,to){const S=navSegs(L),dist=S.map(()=>1e9),prev=S.map(()=>null),done=S.map(()=>false);dist[from]=0;
+  for(;;){let u=-1;for(let i=0;i<S.length;i++)if(!done[i]&&(u<0||dist[i]<dist[u]))u=i;if(u<0||dist[u]>=1e9)break;done[u]=true;if(u===to)break;
+    for(const e of S[u].e){const c=dist[u]+1+Math.abs(e.lx-(S[u].x0+S[u].x1)/2)/8;if(c<dist[e.to]){dist[e.to]=c;prev[e.to]={u,e};}}}
+  if(dist[to]>=1e9)return null;const path=[];for(let v=to;v!==from;v=prev[v].u)path.unshift(prev[v].e);return {path,cost:dist[to]};}
+function navSegAt(L,x,feetY){return navSegs(L).findIndex(s=>Math.abs(s.y-feetY)<.25&&x>=s.x0-.35&&x<=s.x1+1.35);}
+function navInput(b,tx,ty){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
+  if(!p.ground){ // in the air: steer where the plan said (after a bounce pad, steer to the next stop)
+    if(m.afterPad!=null&&p.vy<-26){m.airTx=m.afterPad;m.afterPad=null;m.apex=false;}
+    const hold=m.apex&&p.vy<-5,d=m.airTx==null||hold?0:(Math.abs(m.airTx-cx)<.25?0:Math.sign(m.airTx-cx));return {l:d<0,r:d>0,j:p.vy<0,d:false};}
+  m.apex=false;const S=navSegs(L),cur=navSegAt(L,cx,feet),tgt=navSegAt(L,tx,ty);
+  if(cur<0||tgt<0)return null;
+  if(cur===tgt){m.airTx=tx;const d=Math.abs(tx-cx)<.25?0:Math.sign(tx-cx);return {l:d<0,r:d>0,j:false,d:false};}
+  const r=navPath(L,cur,tgt);if(!r)return null;const e=r.path[0],dx=e.lx-cx;
+  if(e.type==='drop'){m.airTx=e.tx;const d=Math.sign(dx)||Math.sign(e.tx-cx)||1;return {l:d<0,r:d>0,j:false,d:false};}
+  if(Math.abs(dx)>.3)return {l:dx<0,r:dx>0,j:false,d:false}; // walk to the take-off spot first
+  const next=r.path[1];if(S[e.to].pad&&next){m.airTx=e.tx;m.afterPad=next.tx;}else{m.airTx=e.tx;m.afterPad=null;}
+  m.apex=!!e.apex;return {l:false,r:false,j:true,d:false};}
 function seekInput(b,tx,ty,dt){const p=b.p,cx=p.x+P.w/2,feet=p.y+P.h,dx=tx-cx;let dir=Math.abs(dx)<.35?0:Math.sign(dx),jump=false;
   if(ty<feet-1&&Math.abs(dx)<3.5)jump=true;if(ty<feet-1&&Math.abs(dx)<1.2)dir=0;return dirInput(p,L,dir,jump);}
 function kothBotInput(b,i,dt){const p=b.p,m=b.mem;const h=hillNow(L.tt*1000);if(!h)return NOI;
@@ -2034,9 +2070,15 @@ function lavaBotInput(b,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2,feet=p.y+P.h;
   else{m.wd=m.wd||1;if(cx<3||cx>L.W-3)m.wd=cx<3?1:-1;inp=dirInput(p,L,m.wd,false);}
   if(!p.ground&&p.vy<0)inp.j=true;m.last=inp;return inp;}
 function rushBotInput(b,i,dt){const p=b.p,m=b.mem,cx=p.x+P.w/2;
+  if(!p.ground&&m.coin!=null){const a=navInput(b,m.coin.x,m.coin.y+.75);if(a)return a;} // in the air: keep following the route
   m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.1+(1-m.skill)*.25;
-  const got=new Set(race.cg||[]);let best=null,bd=1e9;for(const c of rushCoins(L.tt*1000)){if(got.has(c.k))continue;const d=Math.abs(c.x-cx)+Math.abs(c.y-p.y)*1.6+((c.k*7+i*13)%5);if(d<bd){bd=d;best=c;}}
-  const inp=best?seekInput(b,best.x,best.y+.75,dt):dirInput(p,L,(m.wd=m.wd||1),false);m.last=inp;return inp;}
+  const got=new Set(race.cg||[]),S=navSegs(L),cur=navSegAt(L,cx,p.y+P.h);let best=null,bd=1e9;
+  for(const c of rushCoins(L.tt*1000)){if(got.has(c.k))continue;const tg=navSegAt(L,c.x,c.y+.75);let d;
+    if(cur>=0&&tg>=0){const r=cur===tg?{cost:0}:navPath(L,cur,tg);if(!r)continue;d=r.cost*6+Math.abs(c.x-cx)*.5;}else d=Math.abs(c.x-cx)+Math.abs(c.y-p.y)*3;
+    d+=((c.k*7+i*13)%5);if(d<bd){bd=d;best=c;}}
+  m.coin=best;let inp=best?navInput(b,best.x,best.y+.75):null;
+  if(!inp)inp=best?seekInput(b,best.x,best.y+.75,dt):dirInput(p,L,(m.wd=m.wd||1),false);
+  m.last=inp;return inp;}
 function freezeBotInput(b,i,dt){const p=b.p,m=b.mem,id='b'+i,cx=p.x;
   if((race.fz||[]).includes(id))return NOI;
   m.think=(m.think||0)-dt;if(m.think>0&&m.last)return m.last;m.think=.1+(1-m.skill)*.3;

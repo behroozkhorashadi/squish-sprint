@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795834083"></script>
-<script src="net.js?v=1795834083"></script>
+<script src="firebase-config.js?v=1795834415"></script>
+<script src="net.js?v=1795834415"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -512,6 +512,7 @@ function fillSisterList(box){
     const t=document.createElement('button');t.type='button';t.className='buy';t.textContent=tr('Take back');
     t.onclick=()=>{const names={...sisterNames};delete names[id];saveSisters(sisterIds.filter(x=>x!==id),names);};r2.append(sp,t);box.appendChild(r2);}}
 async function initNet(){
+  if(/[#&]preview\b/.test(location.hash)){setStatus(false,tr('Preview: solo vs bots. Online play is off so you can try the new stuff on your own.'));return;}
   setStatus(false,tr('Connecting…'));
   let r=null;try{r=await window.claude?.use?.('room');}catch(e){r=null;}
   if(!r){setStatus(false,tr('Solo vs bots. Reload the page to try online play.'));return;}
@@ -530,7 +531,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:33,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:34,e:lastErr||null,vote:myVote,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1939,7 +1940,7 @@ let lbRows=[],lbDb=null,lbStarted=false;
 async function lbInit(){if(lbStarted)return;lbStarted=true;try{const db=await window.claude?.use?.('db');if(!db||!db.collection)return;lbDb=db;
   db.collection('lb').onSnapshot(s=>{const k=weekKey(),rows=[];for(const d of (s&&s.docs)||[]){const v=d.data?d.data():null;if(v&&v.k===k&&typeof v.n==='string'&&Number.isFinite(v.w))rows.push({n:v.n.slice(0,14),w:v.w|0,c:safeColor(v.c),id:d.id});}
     lbRows=rows.sort((a,b)=>b.w-a.w).slice(0,10);renderUpdatePanels();},()=>{});}catch(e){}}
-function lbWin(){if(!launched())return;const k=weekKey();if(myWeek.k!==k)myWeek={k,w:0};myWeek.w++;try{localStorage.setItem('ss-week',JSON.stringify(myWeek));}catch(e){}
+function lbWin(){if(!launched()||PREVIEW)return;const k=weekKey();if(myWeek.k!==k)myWeek={k,w:0};myWeek.w++;try{localStorage.setItem('ss-week',JSON.stringify(myWeek));}catch(e){}
   if(lbDb&&myUserId)lbDb.collection('lb').doc(myUserId).set({n:myName||'Player',c:myColor,w:myWeek.w,k}).catch(()=>{});renderUpdatePanels();}
 
 /* ---- custom levels (level editor) ---- */

@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795917732"></script>
-<script src="net.js?v=1795917732"></script>
+<script src="firebase-config.js?v=1795924656"></script>
+<script src="net.js?v=1795924656"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -542,7 +542,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:50,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:51,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1534,6 +1534,8 @@ const DEMON_LINES=(()=>{const r=rng(0x5eed1),a=[];for(let k=0;k<28;k++){const x=
   for(let j=0;j<4;j++)pts.push([x+Math.cos(an)*len*j/3+(r()-.5)*.12,y+Math.sin(an)*len*j/3+(r()-.5)*.12]);a.push(pts);}return a;})();
 const DEMON_WISPS=(()=>{const r=rng(0xd3a7),a=[];for(let k=0;k<24;k++)a.push([r()*Math.PI*2,.55+r()*.35,r()]);return a;})();
 function demonExtras(g,w,h,t,under){
+  // Founder look: Neon glow (halo + colour-changing outline), the glowing demon face, and the crown. No scribble lines.
+  if(under){skinExtras(g,'neon',w,h,t,true);return;}skinExtras(g,'neon',w,h,t,false);
   const fr=Math.floor(t*7),jit=(k,j)=>Math.sin(fr*12.9898+k*78.233+j*3.1)*.018;
   if(under){const r=w*(.9+Math.sin(t*5)*.06),gr=g.createRadialGradient(0,-h*.5,w*.15,0,-h*.5,r);gr.addColorStop(0,'rgba(220,20,30,.5)');gr.addColorStop(1,'rgba(120,0,10,0)');
     g.fillStyle=gr;g.beginPath();g.arc(0,-h*.5,r,0,7);g.fill();
@@ -1541,8 +1543,6 @@ function demonExtras(g,w,h,t,under){
     DEMON_WISPS.forEach(([an,len,ph],k)=>{const a=an+Math.sin(t*2+k)*.15,r0=w*.42,r1=w*len*(1+.12*Math.sin(t*6+ph*9));
       g.moveTo(Math.cos(a)*r0,-h*.5+Math.sin(a)*r0*.95);g.quadraticCurveTo(Math.cos(a+.25)*(r0+r1)/2,-h*.5+Math.sin(a+.25)*(r0+r1)/2,Math.cos(a+.1)*r1,-h*.5+Math.sin(a+.1)*r1);});
     g.stroke();return;}
-  g.save();blobPath(g,w,h);g.clip();g.strokeStyle='rgba(15,0,3,.72)';g.lineWidth=Math.max(1,w*.02);g.lineCap='round';g.beginPath();
-  DEMON_LINES.forEach((pts,k)=>{pts.forEach(([x,y],j)=>{const px=w*(x+jit(k,j)),py=h*(y+jit(j,k));j?g.lineTo(px,py):g.moveTo(px,py);});});g.stroke();g.restore();
   // spiky dark crown on top of the head
   g.fillStyle='#16030a';g.strokeStyle='#5c0a12';g.lineWidth=Math.max(1,w*.025);g.lineJoin='miter';g.beginPath();
   g.moveTo(-w*.38,-h*.8);g.lineTo(-w*.46,-h*1.14);g.lineTo(-w*.24,-h*.95);g.lineTo(-w*.13,-h*1.1);g.lineTo(0,-h*1.3);g.lineTo(w*.13,-h*1.1);g.lineTo(w*.24,-h*.95);g.lineTo(w*.46,-h*1.14);g.lineTo(w*.38,-h*.8);
@@ -1561,7 +1561,7 @@ function demonFace(g,w,h,face,t){
 }
 function skinFill(g,id,color,w,h,t){
   const rf=rareFill(g,id,w,h,t);if(rf)return rf;
-  if(id==='founder'){const gr=g.createLinearGradient(0,-h,0,0);gr.addColorStop(0,'#d81f26');gr.addColorStop(.55,'#8e0b12');gr.addColorStop(1,'#2a0306');return gr;}
+  if(id==='founder')return '#17132b'; // Founder: the Neon body
   if(id==='brother')return skinFillBase(g,'rainbow',color,w,h,t);
   if(id==='sister')return skinFillBase(g,'rainbow',color,w,h,t);
   if(!id||id==='classic')return bodyFill(g,color,w,h,t);

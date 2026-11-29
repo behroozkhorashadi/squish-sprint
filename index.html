@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795917297"></script>
-<script src="net.js?v=1795917297"></script>
+<script src="firebase-config.js?v=1795917732"></script>
+<script src="net.js?v=1795917732"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -542,7 +542,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:49,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:50,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -2368,14 +2368,14 @@ function drawFist(g,w,h,face){const fx=face*w*.66,fy=-h*.42;g.strokeStyle='#2620
 function drawHearts(sx,y,fs,id,over){const hp=over!=null?over:race&&race.hp&&race.hp[id]!=null?race.hp[id]:3,s=fs*.55;for(let k=0;k<3;k++){const x=sx+(k-1)*s*2.2;
   ctx.fillStyle=k<hp?'#ff4b4b':'rgba(255,255,255,.35)';ctx.strokeStyle='#26203f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y+s*.9);ctx.bezierCurveTo(x-s*1.6,y-s*.1,x-s*.6,y-s*1.2,x,y-s*.3);ctx.bezierCurveTo(x+s*.6,y-s*1.2,x+s*1.6,y-s*.1,x,y+s*.9);ctx.fill();ctx.stroke();}}
 /* ================= lobby duels: walk up to someone, challenge them, 1v1, first to 3 punches wins ================= */
-let duelIncoming=null,duelBot=null,duelNear=null;const DUEL_COINS=25;
+let duelIncoming=null,duelBot=null,duelNear=null;const DUEL_COINS=150;
 function duelOppEntry(){if(!me.duel)return null;return racersList().find(r=>r.id===me.duel.opp)||null;}
 function duelNearest(){const p=me.p;let best=null,bd=9;for(const r of racersList()){if(r.me||r.dead)continue;const d=Math.abs(r.x-p.x)+Math.abs(r.y-p.y);if(Math.abs(r.x-p.x)<1.8&&Math.abs(r.y-p.y)<1.3&&d<bd){bd=d;best=r;}}return best;}
 function duelStart(opp,name,id,bot){me.duel={opp,name:String(name||'Player').slice(0,14),id,state:'fight',hp:3,hits:[],hs:0,seen:0,at:Date.now(),bot};
   toast(tr('FIGHT! First to land 3 punches wins!'));sfx.go();publish(true);}
 function duelEnd(msg){if(msg)toast(msg);me.duel=null;duelBot=null;publish(true);}
 function duelResult(won){if(!me.duel||me.duel.state!=='fight')return;me.duel.state=won?'won':'lost';
-  if(won){coins+=DUEL_COINS;saveOutfits();renderWardrobe();addXP(30);confetti(me.p.x+P.w/2,me.p.y);sfx.fin();toast(tr('You won the duel against {name}! +{c} coins',{name:me.duel.name,c:DUEL_COINS}));}
+  if(won){coins+=DUEL_COINS;saveOutfits();renderWardrobe();addXP(30);lbWin();/* a duel win also counts on the weekly leaderboard */confetti(me.p.x+P.w/2,me.p.y);sfx.fin();toast(tr('You won the duel against {name}! +{c} coins and +1 win',{name:me.duel.name,c:DUEL_COINS}));}
   else{sfx.die();toast(tr('{name} won the duel!',{name:me.duel.name}));}
   publish(true);const id=me.duel.id;setTimeout(()=>{if(me.duel&&me.duel.id===id)duelEnd();},2500);}
 function duelTakeHit(dir){const p=me.p;me.duel.hp--;p.vx=dir*12;p.vy=-8;p.ground=false;tone(180,90,.12,'square',.07);burst(p.x+P.w/2,p.y+P.h/2,'#ffffff',8,6,.3);if(me.duel.hp<=0)duelResult(false);}
@@ -2430,7 +2430,7 @@ function drawLobbyBoard(top){if(!launched()||!inGame)return;const narrow=VW<720,
   const myW=myWeek.k===weekKey()?myWeek.w:0;ctx.textAlign='center';ctx.fillStyle='#6b6487';ctx.font=`800 ${fs-1}px Nunito,system-ui,sans-serif`;ctx.fillText(tr('Your wins this week: {n}',{n:myW}),x+w/2,ry+rowH*.7);
   ctx.restore();}
 function duelHud(top){drawLobbyBoard(top);if(curLv!=='lobby'||!inGame)return;
-  if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins',{name:me.duel.name}),VW/2,top+232,20,'#ff4b4b');
+  if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins {c} coins',{name:me.duel.name,c:DUEL_COINS}),VW/2,top+232,20,'#ff4b4b');
   else if(me.duel&&me.duel.state==='ask')txt(tr('Waiting for {name} to accept…',{name:me.duel.name}),VW/2,top+232,18,'#fff','center','800');
   else if(duelIncoming)txt(tr('{name} challenges you to a duel! Press C (or 👊) to fight',{name:duelIncoming.name}),VW/2,top+232,20,'#ffd65a');
   else if(duelNear)txt(tr('Press C (or 👊) to challenge {name} to a duel',{name:duelNear.name}),VW/2,VH-(touchOn?190:70),17,'#fff','center','800');}

@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795916395"></script>
-<script src="net.js?v=1795916395"></script>
+<script src="firebase-config.js?v=1795916594"></script>
+<script src="net.js?v=1795916594"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -196,7 +196,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
         <button id="xLoad" class="buy" type="button" data-i18n="Load save code">Load save code</button>
         <div id="xMsg" class="prog" aria-live="polite"></div>
       </div></details>
-    <div class="keys"><span data-i18n="Run">Run</span> <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> · <span data-i18n="Jump">Jump</span> <kbd>↑</kbd> / <kbd>W</kbd> · <span data-i18n="Dash">Dash</span> <kbd>Space</kbd> · <span data-i18n="Punch">Punch</span> <kbd>C</kbd> · <span data-i18n="Chat">Chat</span> <kbd>Enter</kbd><br><span data-i18n="Controllers work too: A jump, X dash, Y punch, Start to play.">Controllers work too: A jump, X dash, Y punch, Start to play.</span><br><span data-i18n="One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.">One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.</span></div>
+    <div class="keys"><span data-i18n="Run">Run</span> <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> · <span data-i18n="Jump">Jump</span> <kbd>↑</kbd> / <kbd>W</kbd> · <span data-i18n="Dash">Dash</span> <kbd>Space</kbd> · <span data-i18n="Duel in the lobby">Duel in the lobby</span> <kbd>C</kbd> · <span data-i18n="Chat">Chat</span> <kbd>Enter</kbd><br><span data-i18n="Controllers work too: A jump, X dash, Y punch, Start to play.">Controllers work too: A jump, X dash, Y punch, Start to play.</span><br><span data-i18n="One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.">One dash per jump. Jump off walls, bounce on pink pads, ride speed pads, dodge saws.</span></div>
   </div>
 </div>
 <button id="leave" hidden data-i18n="Menu">Menu</button>
@@ -436,7 +436,7 @@ function humanRacers(){
   for(const p of inGamePeers()){const pr=p.presence;if(pr.rid!==race.id||!Array.isArray(pr.s))continue;
     const s=pr.s.map(Number);if(!s.slice(0,4).every(Number.isFinite))continue;
     out.push({peer:p.peer,name:String(pr.n||'Player').slice(0,14),color:safeColor(pr.c),x:s[0],y:s[1],vx:s[2],vy:s[3],fl:s[4]|0,face:s[5]<0?-1:1,
-      fin:Number.isFinite(pr.ft),ft:Number.isFinite(pr.ft)?pr.ft:null,look:verifiedLook(lookFrom(pr.o),p.by),lv:Math.max(0,Math.min(999,pr.lv|0)),em:Array.isArray(pr.em)?pr.em.slice(0,2):null});}
+      fin:Number.isFinite(pr.ft),ft:Number.isFinite(pr.ft)?pr.ft:null,look:verifiedLook(lookFrom(pr.o),p.by),lv:Math.max(0,Math.min(999,pr.lv|0)),em:Array.isArray(pr.em)?pr.em.slice(0,2):null,du:pr.du&&typeof pr.du==='object'?pr.du:null});}
   return out;
 }
 // Premium colors are bought with coins; glow is bought once and then takes any color.
@@ -541,7 +541,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:46,e:lastErr||null,vote:myVote,ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:47,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -797,7 +797,7 @@ const ord=n=>LANG!=='English'?'#'+n:n+(['th','st','nd','rd'][(n%100>10&&n%100<14
 /* ================= main loop ================= */
 function stepMe(dt){
   if(race&&ELIM(race.mode)&&me.p.dead){clearTaps();return;}
-  const ev=[];step(me.p,myInput(dt),L,dt,ev);clearTaps();afterMyStep(dt,ev);
+  const ev=[];step(me.p,myInput(dt),L,dt,ev);clearTaps();afterMyStep(dt,ev);duelTick(dt);
   const cx=me.p.x+P.w/2,by=me.p.y+P.h;
   for(const e of ev){
     if(e==='jump'){sfx.jump();dust(cx,by);}
@@ -1075,8 +1075,8 @@ function trail(r){
 }
 function racersList(){
   const list=[];if(!race)return list;
-  bots.forEach((b,i)=>list.push({id:'b'+i,name:b.name,color:b.color,x:curLv==='lobby'?LOBBY_SPOTS[i%LOBBY_SPOTS.length][0]:b.rx,y:curLv==='lobby'?LOBBY_SPOTS[i%LOBBY_SPOTS.length][1]-P.h-Math.abs(Math.sin(tNow*2.4+i*1.7))*.55*(i%2):b.ry,vx:b.p.vx,vy:b.p.vy,ground:b.p.ground,face:b.p.face,dead:b.p.dead,fin:b.ft!=null,ft:b.ft,bot:true,seed:i,dash:b.p.dashT>0,look:b.look}));
-  for(const h of humanRacers()){const c=remote.get(h.peer)||{rx:h.x,ry:h.y};list.push({id:h.peer,name:h.name,color:h.color,x:c.rx,y:c.ry,vx:h.vx,vy:h.vy,ground:!!(h.fl&4),face:h.face,dead:!!(h.fl&1),fin:h.fin,ft:h.ft,seed:h.peer.length*3.1,dash:!!(h.fl&8),look:h.look,fl:h.fl,lv:h.lv,em:h.em});}
+  bots.forEach((b,i)=>list.push({id:'b'+i,name:b.name,color:b.color,x:duelBot&&duelBot.i===i&&curLv==='lobby'?duelBot.p.x:curLv==='lobby'?LOBBY_SPOTS[i%LOBBY_SPOTS.length][0]:b.rx,y:duelBot&&duelBot.i===i&&curLv==='lobby'?duelBot.p.y:curLv==='lobby'?LOBBY_SPOTS[i%LOBBY_SPOTS.length][1]-P.h-Math.abs(Math.sin(tNow*2.4+i*1.7))*.55*(i%2):b.ry,vx:b.p.vx,vy:b.p.vy,ground:b.p.ground,face:duelBot&&duelBot.i===i&&curLv==='lobby'?duelBot.p.face:b.p.face,dead:b.p.dead,fin:b.ft!=null,ft:b.ft,bot:true,seed:i,dash:b.p.dashT>0,look:b.look}));
+  for(const h of humanRacers()){const c=remote.get(h.peer)||{rx:h.x,ry:h.y};list.push({id:h.peer,name:h.name,color:h.color,x:c.rx,y:c.ry,vx:h.vx,vy:h.vy,ground:!!(h.fl&4),face:h.face,dead:!!(h.fl&1),fin:h.fin,ft:h.ft,seed:h.peer.length*3.1,dash:!!(h.fl&8),look:h.look,fl:h.fl,lv:h.lv,em:h.em,du:h.du});}
   if(me.p&&me.racing&&me.rid===race.id)list.push({id:myId(),name:myName,color:myColor,x:me.p.x,y:me.p.y,vx:me.p.vx,vy:me.p.vy,ground:me.p.ground,face:me.p.face,dead:me.p.dead,fin:me.ft!=null,ft:me.ft,me:true,seed:9,dash:me.p.dashT>0,look:wornLook()});
   return list;
 }
@@ -1143,7 +1143,7 @@ function hud(ph,list){
     txt(tr('Lobby'),VW/2,top+50,44,'#ffd65a');txt(tr('Next race in {n}s',{n:left}),VW/2,top+82,20,'#fff','center','800');
     txt(race.mode!=='race'?tr('Next round: {m}',{m:modeName(race.mode)}):race.cl?tr('Next round: a custom level!'):race.relay?tr('Next round: Relay Race!'):race.wheels?tr('Next round: Wheels Race!'):tr('Next course: {name}',{name:tr(raceL.theme.name)}),VW/2,top+106,16,'#fff','center','800');
     if(race.ev)txt(tr('Weekend event: {e}',{e:tr(EVENTS[race.ev])}),VW/2,top+152,16,'#ffd65a','center','800');
-    txt(tr('Run around while everyone gets ready'),VW/2,top+128,15,'#fff','center','800');}
+    txt(tr('Walk up to someone and press C to challenge them to a duel!'),VW/2,top+128,15,'#fff','center','800');}
   if(ph==='countdown'){const c=Math.ceil((race.start-hostNow())/1000);const s=c>3?(race.mode==='race'?(race.relay?tr('Relay Race!'):race.cl?tr('Custom Level!'):race.wheels?tr('Wheels Race!'):tr(L.theme.name)):modeName(race.mode)):String(c);
     if(modeHint())txt(modeHint(),VW/2,VH*.42+(me.racing?50:76),18,'#fff','center','800');const f=(race.start-hostNow())%1000/1000;
     txt(s,VW/2,VH*.42,c>3?Math.min(64,VW/8):Math.round(110+f*40),c>3?'#fff':'#ffd65a');
@@ -1158,6 +1158,7 @@ function hud(ph,list){
   if(ph==='race'&&race.mode!=='sd'&&!(me.racing&&me.rid===race.id))txt(tr('Watching. You join the next race.'),VW/2,VH-60,18,'#fff','center','800');
   if(ph==='race'&&race.mode==='race'&&me.ft!=null)txt(tr('You finished {place}!',{place:ord(mine+1)})+'  '+fmt(me.ft/1000),VW/2,VH*.3,28,'#ffd65a');
   if(ph==='race')hudNew(list,top);
+  if(ph==='lobby')duelHud(top);
   if(ph==='wait')txt(tr('Waiting for the host…'),VW/2,VH*.42,28,'#fff');
   toasts.forEach((t,i)=>{ctx.globalAlpha=Math.min(1,t.life*2);txt(t.t,VW/2,top+90+i*26,18,'#fff','center','800');ctx.globalAlpha=1;});
   if(ph==='results')results(ranked);
@@ -1869,8 +1870,8 @@ const modeTime=m=>m==='sd'?SD_TIME:m==='tag'?TAG_TIME:m==='koth'?KOTH_TIME:m==='
 
 /* ---- round kinds, rotation and the lobby vote ---- */
 const MODES={race:{m:'race',name:'Race'},wheels:{m:'race',wheels:1,name:'Wheels'},relay:{m:'race',relay:1,name:'Relay'},tag:{m:'tag',name:'Tag'},
-  koth:{m:'koth',name:'King of the Hill'},lava:{m:'lava',name:'Floor is Lava'},rush:{m:'rush',name:'Coin Rush'},freeze:{m:'freeze',name:'Freeze Tag'},brawl:{m:'brawl',name:'Brawl'},custom:{m:'race',name:'Custom Level'}};
-const ROTATION=['race','brawl','koth','wheels','lava','race','rush','freeze','brawl','relay','race','tag'];
+  koth:{m:'koth',name:'King of the Hill'},lava:{m:'lava',name:'Floor is Lava'},rush:{m:'rush',name:'Coin Rush'},freeze:{m:'freeze',name:'Freeze Tag'},custom:{m:'race',name:'Custom Level'}};
+const ROTATION=['race','koth','wheels','lava','race','rush','freeze','relay','race','tag'];
 function modeKey(r){if(!r)return 'race';if(r.cl)return 'custom';if(r.mode==='race')return r.wheels?'wheels':r.relay?'relay':'race';return r.mode;}
 function kindOpts(k){const d=MODES[k]||MODES.race;return {mode:d.m,wheels:!!d.wheels,relay:!!d.relay};}
 function pickVoteKinds(cur,seed){const r=rng(seed^0x51a7),pool=Object.keys(MODES).filter(k=>k!==cur&&k!=='custom').sort(()=>r()-.5);return [cur,pool[0],pool[1]];}
@@ -2213,7 +2214,7 @@ function rareExtras(g,id,w,h,t,under){
 
 /* ---- drawing: boxes, bananas, hill, lava, coins, relay flag, emotes, badges, power-up effects ---- */
 function W2S(x,y){return [(x-cam.x)*TS,(y-cam.y)*TS];}
-function drawUpdateWorld(){scanChat();{const tp=document.getElementById('tp'),want=!(inGame&&touchOn&&race&&race.mode==='brawl'&&curLv==='race');if(tp&&tp.hidden!==want)tp.hidden=want;}
+function drawUpdateWorld(){scanChat();{const tp=document.getElementById('tp'),want=!(inGame&&touchOn&&race&&((race.mode==='brawl'&&curLv==='race')||curLv==='lobby'));if(tp&&tp.hidden!==want)tp.hidden=want;}
   if(!L||!race||curLv!=='race')return;const now=Date.now(),el=hostNow()-race.start;
   if(L.boxes)L.boxes.forEach((b,i)=>{if((myBoxTaken[i]||0)>now)return;const [sx,sy]=W2S(b.x,b.y+Math.sin(tNow*3+i)*.12);if(sx<-TS||sx>VW+TS)return;const s=TS*.62;
     ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.sin(tNow*2+i)*.12);ctx.fillStyle=`hsl(${(tNow*80+i*40)%360},85%,62%)`;ctx.strokeStyle='#26203f';ctx.lineWidth=3;roundRect(ctx,-s/2,-s/2,s,s,6);ctx.fill();ctx.stroke();
@@ -2251,6 +2252,7 @@ function blobFxOver(g,w,h){const r=curFx;if(!r)return;if(r.punch)drawFist(g,w,h,
   if(r.slip){g.strokeStyle='#ffd65a';g.lineWidth=2;for(let k=0;k<3;k++){const a=tNow*9+k*2.1;g.beginPath();g.arc(Math.cos(a)*w*.4,-h*1.1+Math.sin(a)*h*.1,3,0,7);g.stroke();}}}
 function nameExtras(sx,ny,fs,name){const r=curFx;if(!r||!race)return;
   let top=ny-fs*1.6;if(race.mode==='brawl'&&curLv==='race'){drawHearts(sx,ny-fs*1.45,fs,r.id);top-=fs*.9;}
+  else if(curLv==='lobby'){const dh=duelHpOf(r);if(dh!=null){drawHearts(sx,ny-fs*1.45,fs,r.id,dh);top-=fs*.9;}}
   const bubTop=drawChatBubble(sx,top,fs,r.me?'@me':r.id);if(!race.lx)return;
   const lv=r.me?xp.lv:r.bot?botLevel(r.seed|0):(r.lv|0);if(lv>0){ctx.font=`800 ${fs}px Nunito,system-ui,sans-serif`;const w=ctx.measureText(name).width,bx=sx-w/2-fs*.9,b=badgeOf(lv),rad=fs*.62;
     ctx.fillStyle=b?b[2]:'#fffaf2';ctx.strokeStyle='#26203f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx,ny-fs*.35,rad,0,7);ctx.fill();ctx.stroke();
@@ -2362,8 +2364,61 @@ function brawlBotInput(b,i,dt){const p=b.p,m=b.mem,id='b'+i;if(p.slip>0)return N
   m.last=inp;return inp;}
 function drawFist(g,w,h,face){const fx=face*w*.66,fy=-h*.42;g.strokeStyle='#26203f';g.lineWidth=Math.max(2,w*.07);g.beginPath();g.moveTo(face*w*.3,fy);g.lineTo(fx,fy);g.stroke();
   g.fillStyle='#ff4b4b';g.beginPath();g.arc(fx,fy,w*.17,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(fx-face*w*.04,fy-w*.06,w*.05,0,7);g.fill();}
-function drawHearts(sx,y,fs,id){const hp=race&&race.hp&&race.hp[id]!=null?race.hp[id]:3,s=fs*.55;for(let k=0;k<3;k++){const x=sx+(k-1)*s*2.2;
+function drawHearts(sx,y,fs,id,over){const hp=over!=null?over:race&&race.hp&&race.hp[id]!=null?race.hp[id]:3,s=fs*.55;for(let k=0;k<3;k++){const x=sx+(k-1)*s*2.2;
   ctx.fillStyle=k<hp?'#ff4b4b':'rgba(255,255,255,.35)';ctx.strokeStyle='#26203f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y+s*.9);ctx.bezierCurveTo(x-s*1.6,y-s*.1,x-s*.6,y-s*1.2,x,y-s*.3);ctx.bezierCurveTo(x+s*.6,y-s*1.2,x+s*1.6,y-s*.1,x,y+s*.9);ctx.fill();ctx.stroke();}}
+/* ================= lobby duels: walk up to someone, challenge them, 1v1, first to 3 punches wins ================= */
+let duelIncoming=null,duelBot=null,duelNear=null;const DUEL_COINS=25;
+function duelOppEntry(){if(!me.duel)return null;return racersList().find(r=>r.id===me.duel.opp)||null;}
+function duelNearest(){const p=me.p;let best=null,bd=9;for(const r of racersList()){if(r.me||r.dead)continue;const d=Math.abs(r.x-p.x)+Math.abs(r.y-p.y);if(Math.abs(r.x-p.x)<1.8&&Math.abs(r.y-p.y)<1.3&&d<bd){bd=d;best=r;}}return best;}
+function duelStart(opp,name,id,bot){me.duel={opp,name:String(name||'Player').slice(0,14),id,state:'fight',hp:3,hits:[],hs:0,seen:0,at:Date.now(),bot};
+  toast(tr('FIGHT! First to land 3 punches wins!'));sfx.go();publish(true);}
+function duelEnd(msg){if(msg)toast(msg);me.duel=null;duelBot=null;publish(true);}
+function duelResult(won){if(!me.duel||me.duel.state!=='fight')return;me.duel.state=won?'won':'lost';
+  if(won){coins+=DUEL_COINS;saveOutfits();renderWardrobe();addXP(30);confetti(me.p.x+P.w/2,me.p.y);sfx.fin();toast(tr('You won the duel against {name}! +{c} coins',{name:me.duel.name,c:DUEL_COINS}));}
+  else{sfx.die();toast(tr('{name} won the duel!',{name:me.duel.name}));}
+  publish(true);const id=me.duel.id;setTimeout(()=>{if(me.duel&&me.duel.id===id)duelEnd();},2500);}
+function duelTakeHit(dir){const p=me.p;me.duel.hp--;p.vx=dir*12;p.vy=-8;p.ground=false;tone(180,90,.12,'square',.07);burst(p.x+P.w/2,p.y+P.h/2,'#ffffff',8,6,.3);if(me.duel.hp<=0)duelResult(false);}
+function duelChallenge(r){const id=(Math.random()*1e9)|0;
+  if(r.bot){const i=+r.id.slice(1);me.duel={opp:r.id,name:r.name,id,state:'ask',at:Date.now(),bot:i,hp:3};toast(tr('You challenged {name}!',{name:r.name}));
+    setTimeout(()=>{if(!me.duel||me.duel.id!==id||curLv!=='lobby')return;const p=newPlayer(L,0);p.x=r.x;p.y=r.y;p.face=r.x<me.p.x?1:-1;duelBot={i,p,hp:3,mem:{skill:.45+((i*37)%40)/100}};
+      toast(tr('{name} accepts!',{name:r.name}));duelStart(r.id,r.name,id,i);},800);}
+  else{me.duel={opp:r.id,name:r.name,id,state:'ask',at:Date.now(),hp:3};toast(tr('You challenged {name}! Waiting for them…',{name:r.name}));}
+  publish(true);}
+function duelScan(){if(!room)return;const now=Date.now(),peers=inGamePeers();
+  if(duelIncoming){const c=peers.find(q=>q.peer===duelIncoming.from),d=c&&c.presence.du;if(!d||d.to!==myPeer||d.id!==duelIncoming.id||d.st!=='ask'||me.duel)duelIncoming=null;}
+  for(const q of peers){const d=q.presence.du;if(!d||typeof d!=='object')continue;
+    if(!me.duel&&!duelIncoming&&d.to===myPeer&&d.st==='ask'&&Number.isFinite(d.id)){duelIncoming={from:q.peer,name:String(q.presence.n||'Player').slice(0,14),id:d.id,at:now};sfx.tick();}
+    if(me.duel&&me.duel.bot==null&&q.peer===me.duel.opp){
+      if(me.duel.state==='ask'&&d.to===myPeer&&d.id===me.duel.id&&d.st==='fight')duelStart(me.duel.opp,me.duel.name,me.duel.id,null);
+      else if(me.duel.state==='fight'){
+        if(d.id!==me.duel.id||d.to!==myPeer){if(now-me.duel.at>1500)duelEnd(tr('The duel was cancelled.'));continue;}
+        if(Array.isArray(d.hits))for(const sq of d.hits){if(!Number.isFinite(sq)||sq<=me.duel.seen)continue;me.duel.seen=sq;const o=racersList().find(r=>r.id===q.peer);duelTakeHit(o&&o.x>me.p.x?-1:1);if(!me.duel||me.duel.state!=='fight')break;}
+        if(me.duel&&me.duel.state==='fight'&&d.st==='lost')duelResult(true);}}}
+  if(me.duel&&me.duel.bot==null&&!peers.some(q=>q.peer===me.duel.opp)&&now-me.duel.at>1500)duelEnd(tr('Your opponent left.'));}
+function duelBotStep(dt){const b=duelBot;if(!b||!me.duel||me.duel.state!=='fight')return;const p=b.p,m=b.mem;tickFx(p,dt);
+  m.think=(m.think||0)-dt;if(m.think<=0||!m.last){m.think=.12+(1-m.skill)*.3;const dx=me.p.x-p.x;m.last=dirInput(p,L,Math.abs(dx)<.7?0:Math.sign(dx),me.p.y<p.y-1.2&&Math.abs(dx)<4);
+    if(Math.abs(dx)<1.25&&Math.abs(me.p.y-p.y)<.85&&!(p.pcd>0)&&Math.random()<.35+m.skill*.4){p.face=Math.sign(dx)||p.face;p.pcd=.7+(1-m.skill)*.5;p.punchT=.18;duelTakeHit(Math.sign(dx)||1);}}
+  step(p,m.last,L,dt,null);}
+function duelTick(dt){
+  if(curLv!=='lobby'||!inGame||!me.p){if(me.duel)duelEnd(me.duel.state==='fight'?tr('The round is starting, duel over!'):null);duelIncoming=null;duelNear=null;return;}
+  duelScan();const p=me.p,now=Date.now();duelNear=!me.duel&&!duelIncoming?duelNearest():null;
+  if(me.duel&&me.duel.state==='ask'&&now-me.duel.at>10000)duelEnd(tr('{name} did not answer.',{name:me.duel.name}));
+  if(me.wantPunch){
+    if(me.duel&&me.duel.state==='fight'){if(!(p.pcd>0)){p.pcd=.4;p.punchT=.18;tone(520,180,.09,'sawtooth',.05);const o=duelOppEntry(),dir=p.face||1;
+        if(o&&!o.dead){const dx=(o.x-p.x)*dir;if(dx>-.25&&dx<1.4&&Math.abs(o.y-p.y)<.9){tone(160,60,.14,'square',.08);burst(o.x+P.w/2,o.y+P.h/2,'#ffd65a',8,6,.3);
+          if(duelBot){duelBot.hp--;duelBot.p.vx=dir*12;duelBot.p.vy=-8;duelBot.p.ground=false;if(duelBot.hp<=0)duelResult(true);}
+          else{me.duel.hs++;me.duel.hits.push(me.duel.hs);if(me.duel.hits.length>6)me.duel.hits.shift();publish(true);}}}}}
+    else if(duelIncoming){const c=duelIncoming;duelIncoming=null;duelStart(c.from,c.name,c.id,null);}
+    else if(!me.duel&&duelNear)duelChallenge(duelNear);}
+  if(duelBot)duelBotStep(dt);}
+function duelPresence(){if(!me.duel)return null;return {to:me.duel.opp,id:me.duel.id,st:me.duel.state==='won'?'won':me.duel.state,hp:me.duel.hp,hits:me.duel.hits?me.duel.hits.slice(-6):[]};}
+function duelHpOf(r){if(r.me)return me.duel&&me.duel.state!=='ask'?me.duel.hp:null;if(duelBot&&r.bot&&r.seed===duelBot.i)return duelBot.hp;
+  const d=r.du;return d&&typeof d==='object'&&d.st==='fight'&&Number.isFinite(d.hp)?d.hp:null;}
+function duelHud(top){if(curLv!=='lobby'||!inGame)return;
+  if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins',{name:me.duel.name}),VW/2,top+176,20,'#ff4b4b');
+  else if(me.duel&&me.duel.state==='ask')txt(tr('Waiting for {name} to accept…',{name:me.duel.name}),VW/2,top+176,18,'#fff','center','800');
+  else if(duelIncoming)txt(tr('{name} challenges you to a duel! Press C (or 👊) to fight',{name:duelIncoming.name}),VW/2,top+176,20,'#ffd65a');
+  else if(duelNear)txt(tr('Press C (or 👊) to challenge {name} to a duel',{name:duelNear.name}),VW/2,VH-(touchOn?190:70),17,'#fff','center','800');}
 /* ---- glue between the midnight update and the game loop ---- */
 function syncModeState(r,rr){const ids=a=>Array.isArray(a)?a.filter(s=>typeof s==='string').slice(0,MAXR).map(s=>s.slice(0,48)):null,
   ent=a=>{const o={};if(Array.isArray(a))for(const e of a.slice(0,12))if(Array.isArray(e)&&typeof e[0]==='string'&&Number.isFinite(+e[1]))o[e[0].slice(0,48)]=+e[1];return o;};
@@ -2462,9 +2517,10 @@ function drawFreezeIt(list){if(!race||race.mode!=='freeze'||phase()!=='race')ret
   ctx.fillStyle='#fff';ctx.font=`400 ${Math.round(TS*.4)}px 'Lilita One',sans-serif`;ctx.textAlign='center';ctx.fillText('IT!',sx,sy-TS*.07+b);}}
 function fxOf(r){const o={id:r.id,me:!!r.me,bot:!!r.bot,seed:r.seed,lv:r.lv,em:r.em,frozen:!!(race&&race.mode==='freeze'&&curLv==='race'&&(race.fz||[]).includes(r.id))};
   if(r.me&&me.p){o.shield=me.p.shield>0;o.mega=me.p.mega>0;o.slip=me.p.slip>0;}
+  else if(r.bot&&duelBot&&duelBot.i===r.seed&&curLv==='lobby'){o.punch=duelBot.p.punchT>0;}
   else if(r.bot){const b=bots[r.seed];if(b){o.shield=b.p.shield>0;o.mega=b.p.mega>0;o.slip=b.p.slip>0;}}
   else{const f=r.fl|0;o.shield=!!(f&16);o.mega=!!(f&32);o.slip=!!(f&64);o.punch=!!(f&128);}
-  if(r.me&&me.p)o.punch=me.p.punchT>0;else if(r.bot){const b=bots[r.seed];if(b)o.punch=b.p.punchT>0;}o.face=r.face||1;return o;}
+  if(r.me&&me.p)o.punch=me.p.punchT>0;else if(r.bot&&duelBot&&duelBot.i===r.seed&&curLv==='lobby')o.punch=duelBot.p.punchT>0;else if(r.bot){const b=bots[r.seed];if(b)o.punch=b.p.punchT>0;}o.face=r.face||1;return o;}
 // lobby vote: three choices each lobby (plus a shared custom level); before the update it stays Race / Wheels / Tag
 function voteKinds(){if(!race||race.mode==='sd')return [];if(!launched()||!Array.isArray(race.vo))return ['race','wheels','tag'];const k=race.vo.filter(x=>MODES[x]).slice(0,3);if(sharedLevels().length&&!k.includes('custom'))k.push('custom');return k;}
 function tallyVotes(){const v=Object.create(null);for(const k of voteKinds())v[k]=0;const add=x=>{if(typeof x==='string'&&x in v)v[x]++;};if(inGame)add(myVote);for(const p of inGamePeers())add(p.presence.vote);return v;}

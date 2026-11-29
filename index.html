@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795916594"></script>
-<script src="net.js?v=1795916594"></script>
+<script src="firebase-config.js?v=1795917297"></script>
+<script src="net.js?v=1795917297"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -110,7 +110,7 @@ kbd{font:800 11px var(--body);border:1.5px solid var(--muted);border-bottom-widt
 #touch button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:3px solid rgba(38,32,63,.7);background:rgba(255,250,242,.55);
   font:400 26px var(--display);color:var(--ink);touch-action:none}
 #touch #tj{width:88px;height:88px;background:rgba(255,201,60,.7)}
-#vote{position:fixed;left:50%;transform:translateX(-50%);top:calc(162px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;
+#vote{position:fixed;left:50%;transform:translateX(-50%);top:calc(192px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;
   background:rgba(38,32,63,.75);padding:6px 8px 6px 12px;border-radius:14px;color:#fff;font:800 13px var(--body);max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
 #vote button{font:400 15px var(--display);border:2px solid var(--ink);border-radius:10px;padding:5px 12px;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 #vote button[aria-pressed="true"]{background:var(--sun)}
@@ -144,6 +144,7 @@ kbd{font:800 11px var(--body);border:1.5px solid var(--muted);border-bottom-widt
 @media (prefers-reduced-motion:reduce){#play{transition:none}}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (pointer:coarse){input:not([type=checkbox]):not([type=color]),select,textarea{font-size:16px!important}}
+@media (max-width:440px){#touch .grp{gap:8px}#touch button{width:58px;height:58px;font-size:22px}#touch #tj{width:70px;height:70px}#touch #tp{font-size:24px}}
 </style>
 
 <canvas id="c" aria-label="Squish Sprint race"></canvas>
@@ -541,7 +542,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:47,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:49,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1143,7 +1144,7 @@ function hud(ph,list){
     txt(tr('Lobby'),VW/2,top+50,44,'#ffd65a');txt(tr('Next race in {n}s',{n:left}),VW/2,top+82,20,'#fff','center','800');
     txt(race.mode!=='race'?tr('Next round: {m}',{m:modeName(race.mode)}):race.cl?tr('Next round: a custom level!'):race.relay?tr('Next round: Relay Race!'):race.wheels?tr('Next round: Wheels Race!'):tr('Next course: {name}',{name:tr(raceL.theme.name)}),VW/2,top+106,16,'#fff','center','800');
     if(race.ev)txt(tr('Weekend event: {e}',{e:tr(EVENTS[race.ev])}),VW/2,top+152,16,'#ffd65a','center','800');
-    txt(tr('Walk up to someone and press C to challenge them to a duel!'),VW/2,top+128,15,'#fff','center','800');}
+    txt(tr('Walk up to someone to duel them!'),VW/2,top+128,15,'#fff','center','800');}
   if(ph==='countdown'){const c=Math.ceil((race.start-hostNow())/1000);const s=c>3?(race.mode==='race'?(race.relay?tr('Relay Race!'):race.cl?tr('Custom Level!'):race.wheels?tr('Wheels Race!'):tr(L.theme.name)):modeName(race.mode)):String(c);
     if(modeHint())txt(modeHint(),VW/2,VH*.42+(me.racing?50:76),18,'#fff','center','800');const f=(race.start-hostNow())%1000/1000;
     txt(s,VW/2,VH*.42,c>3?Math.min(64,VW/8):Math.round(110+f*40),c>3?'#fff':'#ffd65a');
@@ -2414,10 +2415,24 @@ function duelTick(dt){
 function duelPresence(){if(!me.duel)return null;return {to:me.duel.opp,id:me.duel.id,st:me.duel.state==='won'?'won':me.duel.state,hp:me.duel.hp,hits:me.duel.hits?me.duel.hits.slice(-6):[]};}
 function duelHpOf(r){if(r.me)return me.duel&&me.duel.state!=='ask'?me.duel.hp:null;if(duelBot&&r.bot&&r.seed===duelBot.i)return duelBot.hp;
   const d=r.du;return d&&typeof d==='object'&&d.st==='fight'&&Number.isFinite(d.hp)?d.hp:null;}
-function duelHud(top){if(curLv!=='lobby'||!inGame)return;
-  if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins',{name:me.duel.name}),VW/2,top+176,20,'#ff4b4b');
-  else if(me.duel&&me.duel.state==='ask')txt(tr('Waiting for {name} to accept…',{name:me.duel.name}),VW/2,top+176,18,'#fff','center','800');
-  else if(duelIncoming)txt(tr('{name} challenges you to a duel! Press C (or 👊) to fight',{name:duelIncoming.name}),VW/2,top+176,20,'#ffd65a');
+// weekly leaderboard board, shown in the lobby
+function drawLobbyBoard(top){if(!launched()||!inGame)return;const narrow=VW<720,w=narrow?172:228,rowH=narrow?20:24,rows=lbRows.slice(0,5),meIn=rows.some(r=>r.id===myUserId);
+  const extra=1+(meIn?0:1),h=(narrow?30:38)+Math.max(1,rows.length)*rowH+extra*rowH,x=VW-w-12,y=narrow?Math.round(Math.max(VH*.42,350)):top+74;
+  ctx.save();ctx.globalAlpha=.94;ctx.fillStyle='#fffaf2';ctx.strokeStyle='#26203f';ctx.lineWidth=3;roundRect(ctx,x,y,w,h,14);ctx.fill();ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle='#ff5d8f';ctx.font=`400 ${narrow?14:17}px 'Lilita One','Arial Black',sans-serif`;ctx.textAlign='center';ctx.fillText(tr('🏆 Top winners this week'),x+w/2,y+(narrow?20:25));
+  let ry=y+(narrow?30:38);const fs=narrow?12:14;
+  if(!rows.length){ctx.fillStyle='#6b6487';ctx.font=`800 ${fs}px Nunito,system-ui,sans-serif`;ctx.fillText(lbDb?tr('No wins yet. Be the first!'):tr('Needs online play'),x+w/2,ry+rowH*.7);ry+=rowH;}
+  rows.forEach((r,i)=>{const mine=r.id===myUserId;if(mine){ctx.fillStyle='rgba(255,201,60,.4)';ctx.fillRect(x+6,ry+2,w-12,rowH-2);}
+    ctx.textAlign='left';ctx.fillStyle='#26203f';ctx.font=`400 ${fs+1}px 'Lilita One',sans-serif`;ctx.fillText(['🥇','🥈','🥉','4.','5.'][i],x+10,ry+rowH*.72);
+    ctx.fillStyle=dispColor(r.c);ctx.beginPath();ctx.arc(x+(narrow?38:42),ry+rowH*.5,fs*.38,0,7);ctx.fill();ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#26203f';ctx.font=`800 ${fs}px Nunito,system-ui,sans-serif`;let nm=r.n;while(ctx.measureText(nm).width>w-(narrow?100:118)&&nm.length>2)nm=nm.slice(0,-1);ctx.fillText(nm,x+(narrow?48:54),ry+rowH*.72);
+    ctx.textAlign='right';ctx.fillStyle='#b07a00';ctx.fillText(String(r.w),x+w-12,ry+rowH*.72);ry+=rowH;});
+  const myW=myWeek.k===weekKey()?myWeek.w:0;ctx.textAlign='center';ctx.fillStyle='#6b6487';ctx.font=`800 ${fs-1}px Nunito,system-ui,sans-serif`;ctx.fillText(tr('Your wins this week: {n}',{n:myW}),x+w/2,ry+rowH*.7);
+  ctx.restore();}
+function duelHud(top){drawLobbyBoard(top);if(curLv!=='lobby'||!inGame)return;
+  if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins',{name:me.duel.name}),VW/2,top+232,20,'#ff4b4b');
+  else if(me.duel&&me.duel.state==='ask')txt(tr('Waiting for {name} to accept…',{name:me.duel.name}),VW/2,top+232,18,'#fff','center','800');
+  else if(duelIncoming)txt(tr('{name} challenges you to a duel! Press C (or 👊) to fight',{name:duelIncoming.name}),VW/2,top+232,20,'#ffd65a');
   else if(duelNear)txt(tr('Press C (or 👊) to challenge {name} to a duel',{name:duelNear.name}),VW/2,VH-(touchOn?190:70),17,'#fff','center','800');}
 /* ---- glue between the midnight update and the game loop ---- */
 function syncModeState(r,rr){const ids=a=>Array.isArray(a)?a.filter(s=>typeof s==='string').slice(0,MAXR).map(s=>s.slice(0,48)):null,

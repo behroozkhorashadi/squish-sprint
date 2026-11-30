@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1795925384"></script>
-<script src="net.js?v=1795925384"></script>
+<script src="firebase-config.js?v=1796013115"></script>
+<script src="net.js?v=1796013115"></script>
 </head>
 <body>
 <title>Squish Sprint</title>
@@ -169,6 +169,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
         <div id="iProg" class="prog"></div>
         <div class="bar" hidden><span id="iBar"></span></div>
         <div id="iEnch" class="ench"></div>
+        <div class="uprow" id="slowRow" hidden><span id="iSlow" class="prog"></span><button id="iSlowBuy" class="buy" type="button">Slow-Mo</button></div>
         <div class="uprow"><span id="iLv" class="prog"></span><button id="iUp" class="buy" type="button" hidden>Upgrade</button></div>
       </div>
       <div id="buffs" class="buffs"></div>
@@ -411,7 +412,7 @@ function ensureRace(r){
   const el=hostNow()-r.start;
   me.racing=inGame&&(r.mode==='sd'?(r.sel||[]).includes(myId()):el<5000);me.rid=me.racing?r.id:0;me.ft=null;me.p=myStart();me.p.mods=myMods();myDeaths=0;
   parts=[];lastCount=-1;secretOpen=false;codeBuf='';
-  myPunches=[];lastHitSeen=0;myBoxTaken={};myBananas=[];bananaSeen=new Set();myPower=null;myCoinClaims=[];myCoinTaken=new Set();myLost=0;me.leg1=null;me.relayPlaced=false;me.relayGo=false;
+  me.slowOff=0;me.slowT=0;me.slowCd=0;myPunches=[];lastHitSeen=0;myBoxTaken={};myBananas=[];bananaSeen=new Set();myPower=null;myCoinClaims=[];myCoinTaken=new Set();myLost=0;me.leg1=null;me.relayPlaced=false;me.relayGo=false;
   if(inGame&&!me.racing)toast(r.mode==='sd'?tr('Sudden death for the top 5. Watch and cheer!'):tr('Race in progress. You join the next one.'));
 }
 function makeBots(){
@@ -542,7 +543,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:52,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:53,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -798,6 +799,7 @@ const ord=n=>LANG!=='English'?'#'+n:n+(['th','st','nd','rd'][(n%100>10&&n%100<14
 /* ================= main loop ================= */
 function stepMe(dt){
   if(race&&ELIM(race.mode)&&me.p.dead){clearTaps();return;}
+  if(slowGate(dt))return; // Slow-Mo: my blob runs at a third of the speed for a moment
   const ev=[];step(me.p,myInput(dt),L,dt,ev);clearTaps();afterMyStep(dt,ev);duelTick(dt);
   const cx=me.p.x+P.w/2,by=me.p.y+P.h;
   for(const e of ev){
@@ -829,7 +831,7 @@ function tick(ts){
   if(ph==="results"&&me.rid&&race&&me.rid===race.id)recordRace(rank(racersList()));
   if(ph==='countdown'){const c=Math.ceil((race.start-hostNow())/1000);if(c!==lastCount&&c<=3&&c>=1&&inGame)sfx.tick();lastCount=c;}
   if(ph==='race'&&lastCount>0){lastCount=0;if(inGame)sfx.go();}
-  if(L&&race)L.tt=(hostNow()-race.start)/1000;
+  if(L&&race)L.tt=(hostNow()-race.start)/1000-(me.slowOff||0); // Slow-Mo holds back saws and fireballs on my screen
   acc+=dt;
   while(acc>=DT){if(isHost)stepBots(DT);if((ph==='race'||ph==='lobby')&&me.racing&&race&&me.rid===race.id)stepMe(DT);acc-=DT;}
   publish(false);
@@ -1159,6 +1161,8 @@ function hud(ph,list){
   if(ph==='race'&&race.mode!=='sd'&&!(me.racing&&me.rid===race.id))txt(tr('Watching. You join the next race.'),VW/2,VH-60,18,'#fff','center','800');
   if(ph==='race'&&race.mode==='race'&&me.ft!=null)txt(tr('You finished {place}!',{place:ord(mine+1)})+'  '+fmt(me.ft/1000),VW/2,VH*.3,28,'#ffd65a');
   if(ph==='race')hudNew(list,top);
+  if(me.slowT>0){const a=Math.min(.28,me.slowT*.3),gr=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.3,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,'rgba(90,160,255,0)');gr.addColorStop(1,`rgba(60,120,255,${a*2})`);
+    ctx.fillStyle=gr;ctx.fillRect(0,0,VW,VH);txt(tr('⏱ SLOW-MO'),VW/2,VH*.18,30,'#9be8ff');}
   if(ph==='lobby')duelHud(top);
   if(ph==='wait')txt(tr('Waiting for the host…'),VW/2,VH*.42,28,'#fff');
   toasts.forEach((t,i)=>{ctx.globalAlpha=Math.min(1,t.life*2);txt(t.t,VW/2,top+90+i*26,18,'#fff','center','800');ctx.globalAlpha=1;});
@@ -1193,7 +1197,7 @@ const ENCH={
   long:{label:'Long Dash',desc:'+35% dash distance',m:{dashLen:.35}},
   quick:{label:'Quick Respawn',desc:'respawn 60% faster',m:{respawn:-.6}},
 };
-const BEST={run:1.12,jump:1.10,dashes:2,dashLen:1.35,respawn:.4};
+const BEST={run:1.22,jump:1.18,dashes:2,dashLen:1.6,respawn:.3}; // top limits, so races stay fair however high items are upgraded
 const NOMOD={run:1,jump:1,dashes:1,dashLen:1,respawn:1};
 // req: earned by a stat. price: bought with coins. owner: only the page owner. Neither: starter item.
 const OUTFITS={
@@ -1283,11 +1287,27 @@ let myRide='skate';try{if(localStorage.getItem('ss-ride')==='scooter')myRide='sc
 function setRide(r){myRide=r==='scooter'?'scooter':'skate';try{localStorage.setItem('ss-ride',myRide);}catch(e){}
   document.getElementById('rideSkate').setAttribute('aria-pressed',String(myRide==='skate'));document.getElementById('rideScoot').setAttribute('aria-pressed',String(myRide==='scooter'));publish(true);}
 const saveGlow=()=>{try{localStorage.setItem("ss-glow",JSON.stringify({on:glowOn,c:glowColor}));}catch(e){}};
-const MAXLV=3;
-const lvOf=id=>Math.max(1,Math.min(MAXLV,levels[id]|0||1));
+const MAXLV=Infinity; // upgrades never stop
+const lvOf=id=>Math.max(1,levels[id]|0||1);
 const upgradable=it=>hasItem(it)&&!it.owner&&!it.brother&&!it.sister&&it.id!=='none'&&it.id!=='classic';
-const upCost=(it,toLv)=>(it.ench?(it.price||200):150)*(toLv-1);
-function enchOf(it,lv){if(it.ench)return {list:it.ench,mult:lv>=3?2:lv===2?1.5:1};if(lv>=2&&upgradable(it))return {list:lv>=3?['swift1','spring1']:['swift1'],mult:1};return {list:[],mult:1};}
+const upCost=(it,toLv)=>Math.round((it.ench?(it.price||200):150)*(toLv-1)*(1+(toLv-2)*.35)); // each level costs more than the last
+function enchOf(it,lv){if(it.ench)return {list:it.ench,mult:1+.5*(lv-1)};
+  if(lv>=2&&upgradable(it))return {list:lv>=5?['swift1','spring1','long']:lv>=3?['swift1','spring1']:['swift1'],mult:lv>5?1+.25*(lv-5):1};return {list:[],mult:1};}
+// Slow-Mo: a skin upgrade. When you are about to die, time slows down for you for about a second.
+const SLOWMO_PRICE=10000,SLOW_RATE=.35;
+function buySlowmo(it){if(unlocked['slowmo:'+it.id]||coins<SLOWMO_PRICE||!hasItem(it))return;coins-=SLOWMO_PRICE;unlocked['slowmo:'+it.id]={at:Date.now(),how:'Slow-Mo upgrade, bought for 10,000 coins'};
+  saveOutfits();sfx.fin();toast(tr('Slow-Mo unlocked for {name}!',{name:tr(it.name)}));renderWardrobe();}
+const hasSlowmo=()=>!!unlocked['slowmo:'+wornLook().skin];
+function dangerAhead(){ // simulate my blob about 0.4 s ahead with the keys I am pressing: do I get squished?
+  const p=me.p,q=Object.assign({},p),inp=input(),t0=L.tt,el0=hostNow()-race.start-(me.slowOff||0)*1000;let hit=false;
+  try{for(let k=1;k<=24&&!hit;k++){L.tt=t0+k*DT;step(q,inp,L,DT,null);if(q.dead)hit=true;
+      else if(race.mode==='lava'&&(q.y+P.h>lavaY(el0+k*DT*1000+(me.slowOff||0)*1000)+.15||ballHit(q,el0+k*DT*1000)))hit=true;}}finally{L.tt=t0;}
+  return hit;}
+function slowGate(dt){const p=me.p;
+  if(!(me.slowT>0)){me.slowCd=(me.slowCd||0)-dt;
+    if(me.slowCd<=0&&hasSlowmo()&&curLv==='race'&&phase()==='race'&&!p.dead&&!p.fin&&dangerAhead()){me.slowT=1.1;me.slowCd=6;me.slowAcc=0;tone(600,150,.5,'sine',.06);toast(tr('⏱ Slow-Mo!'));}}
+  if(me.slowT>0){me.slowT-=dt;me.slowOff=(me.slowOff||0)+dt*(1-SLOW_RATE);me.slowAcc=(me.slowAcc||0)+SLOW_RATE;if(me.slowAcc<1)return true;me.slowAcc-=1;}
+  return false;}
 function upgrade(slot,it){const lv=lvOf(it.id);if(!upgradable(it)||lv>=MAXLV)return;const cost=upCost(it,lv+1);if(coins<cost)return;
   coins-=cost;levels[it.id]=lv+1;saveOutfits();sfx.cp();toast(tr('Upgraded to level {n}!',{n:lv+1}));if(me.p)me.p.mods=myMods();publish(true);renderWardrobe();}
 function modsFor(look){
@@ -1638,9 +1658,12 @@ function renderWardrobe(){
   en.textContent=eo.list.length?tr('Enchantments:')+' '+eo.list.map(e=>`${tr(ENCH[e].label)} (${tr(ENCH[e].desc)})`).join(', ')+(eo.mult>1?`  ×${eo.mult}`:''):tr('No enchantments');
   en.classList.toggle('has',eo.list.length>0);
   upBtn.hidden=true;lvEl.textContent='';
-  if(upgradable(it)){lvEl.textContent=tr('Level {n}',{n:lv})+' '+'★'.repeat(lv)+'☆'.repeat(MAXLV-lv);
+  if(upgradable(it)){lvEl.textContent=tr('Level {n}',{n:lv})+' '+(lv<=6?'★'.repeat(lv):'★×'+lv);
     if(lv<MAXLV){const cost=upCost(it,lv+1);upBtn.hidden=false;upBtn.disabled=coins<cost;upBtn.textContent=tr('Upgrade to level {n} for {c}',{n:lv+1,c:cost});upBtn.onclick=()=>upgrade(wardTab,it);}
     else lvEl.textContent+=' · '+tr('Max level');}
+  {const row=document.getElementById('slowRow'),sl=document.getElementById('iSlow'),sb=document.getElementById('iSlowBuy');row.hidden=!(wardTab==='skin'&&hasItem(it));
+    if(!row.hidden){const own=!!unlocked['slowmo:'+it.id];sl.textContent=own?tr('⏱ Slow-Mo: when you are about to get squished, time slows down. Owned!'):tr('⏱ Slow-Mo upgrade: time slows down right before you get squished.');
+      sb.hidden=own;sb.disabled=coins<SLOWMO_PRICE;sb.textContent=tr('Buy for {c}',{c:SLOWMO_PRICE.toLocaleString()});sb.onclick=()=>buySlowmo(it);}}
   const mb=buffList(myMods());document.getElementById('buffs').textContent=mb.length?tr('Active buffs:')+' '+mb.join(' · '):tr('No active buffs. Buy enchanted gear in the shop.');
   try{renderColorShop();}catch(e){}
 }
@@ -2235,7 +2258,7 @@ function drawUpdateWorld(){scanChat();{const tp=document.getElementById('tp'),wa
       ctx.fillStyle='#26203f';ctx.font=`900 ${Math.round(hpx*.8)}px Nunito,system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(d.kind==='move'?'◀ ▶':d.kind==='still'?'':'!',sx+wpx/2,sy+hpx/2+1);
       if(d.spk){ctx.fillStyle='#c0c6d8';ctx.strokeStyle='#26203f';ctx.lineWidth=2;for(let k=d.spk[0];k<=d.spk[1];k++){const kx=sx+k*TS;for(const o of [0,.5]){ctx.beginPath();ctx.moveTo(kx+o*TS+2,sy);ctx.lineTo(kx+(o+.25)*TS,sy-TS*.45);ctx.lineTo(kx+(o+.5)*TS-2,sy);ctx.closePath();ctx.fill();ctx.stroke();}}}ctx.textBaseline='alphabetic';ctx.globalAlpha=1;}}
-  if(L.arena==='lava')for(const fb of lavaBalls(el)){const [bx,by]=W2S(fb.x,fb.y);if(bx<-TS||bx>VW+TS||by<-TS||by>VH+TS)continue;
+  if(L.arena==='lava')for(const fb of lavaBalls(el-(me.slowOff||0)*1000)){const [bx,by]=W2S(fb.x,fb.y);if(bx<-TS||bx>VW+TS||by<-TS||by>VH+TS)continue;
     if(fb.warn){ctx.fillStyle='rgba(255,214,90,.85)';for(let k=0;k<3;k++){const ph=(tNow*4+k/3)%1;ctx.beginPath();ctx.arc(bx+(k-1)*TS*.25,by-ph*TS*.5,TS*.12*(1-ph)+2,0,7);ctx.fill();}continue;}
     const gr=ctx.createRadialGradient(bx,by,2,bx,by,TS*.5);gr.addColorStop(0,'#fff3b0');gr.addColorStop(.45,'#ffb627');gr.addColorStop(1,'rgba(255,90,31,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(bx,by,TS*.5,0,7);ctx.fill();
     ctx.fillStyle='#ff5a1f';ctx.strokeStyle='#26203f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx,by,TS*.3,0,7);ctx.fill();ctx.stroke();}
@@ -2459,7 +2482,7 @@ function afterMyStep(dt,ev){const p=me.p;if(!race||curLv!=='race'||phase()!=='ra
     if(pw.k==='banana')setTimeout(()=>{if(me.p&&L)dropBanana(me.p);publish(true);},300);else givePower(p,pw);}}
   if(race.mode==='race'&&!p.dead&&!(p.slip>0)&&bananaHit(p,otherBananas())){p.slip=.9;p.vx*=.2;tone(700,200,.25,'sine',.06);toast(tr('Slipped on a banana!'));}
   if(race.mode==='lava'&&!p.dead&&p.y+P.h>lavaY(el)+.15)kill(p,ev,1);
-  if(race.mode==='lava'&&ballHit(p,el)){kill(p,ev);toast(tr('Hit by a fireball!'));}
+  if(race.mode==='lava'&&ballHit(p,el-(me.slowOff||0)*1000)){kill(p,ev);toast(tr('Hit by a fireball!'));}
   if(BUMP_MODES(race.mode)&&!p.dead){const others=racersList().filter(r=>!r.me).map(r=>({x:r.x,y:r.y,dash:r.dash,dead:r.dead,face:r.face}));
     if(bumpFrom(p,others)){tone(200,90,.15,'square',.06);if(race.mode==='rush'&&((race.cs||{})[myId()]||0)>0){myLost++;publish(true);toast(tr('Bumped! You dropped coins!'));}}}
   if(race.mode==='rush'&&!p.dead){const cx=p.x+P.w/2,cy=p.y+P.h/2,got=new Set(race.cg||[]);for(const c of rushCoins(el)){if(got.has(c.k)||myCoinTaken.has(c.k))continue;

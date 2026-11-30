@@ -13,10 +13,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796013115"></script>
-<script src="net.js?v=1796013115"></script>
+<script src="firebase-config.js?v=1796080321"></script>
+<script src="net.js?v=1796080321"></script>
 </head>
 <body>
+
 <title>Squish Sprint</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -179,7 +180,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
     <div id="upd" hidden>
       <div class="upcard"><div class="uphead"><b id="lvTxt"></b><span id="evTxt" class="evtag" hidden></span></div><div class="bar"><span id="lvBar"></span></div><div id="lvSub" class="prog"></div></div>
       <div class="upcard"><b data-i18n="Daily challenges">Daily challenges</b><div id="dailyList" class="dlist"></div></div>
-      <div class="upcard"><b data-i18n="This week's top winners">This week's top winners</b><div id="lbList"></div></div>
+      <div class="upcard"><b data-i18n="Top winners of all time">Top winners of all time</b><div id="lbList"></div></div>
       <button id="edOpen" class="buy" type="button" data-i18n="Level editor: build your own level">Level editor: build your own level</button>
       <div class="prog" data-i18n="Emotes in a game: Q E R F G T, or tap the buttons at the bottom.">Emotes in a game: Q E R F G T, or tap the buttons at the bottom.</div>
     </div>
@@ -543,7 +544,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:53,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:54,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1856,7 +1857,7 @@ let lastTouchEnd=0;addEventListener('touchend',e=>{const t=Date.now();if(t-lastT
 addEventListener('dblclick',e=>e.preventDefault());
 
 /* ---- save codes: move coins, clothes, skins, colors and upgrades between devices (claude.ai and the website) ---- */
-const SAVE_KEYS=['ss-coins','ss-unlocks','ss-outfit','ss-stats','ss-levels','ss-glow','ss-name','ss-color'];
+const SAVE_KEYS=['ss-alltime','ss-week','ss-coins','ss-unlocks','ss-outfit','ss-stats','ss-levels','ss-glow','ss-name','ss-color'];
 function saveCode(){const o={};for(const k of SAVE_KEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v;}catch(e){}}
   return 'SQ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
 function loadCode(code){
@@ -1981,10 +1982,18 @@ const weekKey=()=>'w'+Math.floor((Date.now()-Date.UTC(2026,0,5,8))/(7*864e5)); /
 let myWeek={k:'',w:0};try{myWeek=Object.assign(myWeek,JSON.parse(localStorage.getItem('ss-week')||'{}'));}catch(e){}
 let lbRows=[],lbDb=null,lbStarted=false;
 async function lbInit(){if(lbStarted)return;lbStarted=true;try{const db=await window.claude?.use?.('db');if(!db||!db.collection)return;lbDb=db;
-  db.collection('lb').onSnapshot(s=>{const k=weekKey(),rows=[];for(const d of (s&&s.docs)||[]){const v=d.data?d.data():null;if(v&&v.k===k&&typeof v.n==='string'&&Number.isFinite(v.w))rows.push({n:v.n.slice(0,14),w:v.w|0,c:safeColor(v.c),id:d.id});}
+  db.collection('lb').onSnapshot(s=>{const k=weekKey(),rows=[];for(const d of (s&&s.docs)||[]){const v=d.data?d.data():null;if(!v||typeof v.n!=='string'||!Number.isFinite(v.w))continue;
+    const w=v.k==='all'?v.w|0:v.k===k?v.w|0:0; // all-time totals (players who haven't won since the switch count this week's wins)
+    if(d.id===myUserId&&v.k==='all'&&w>myAll){myAll=w;saveAll();} // my total from another device
+    if(w>0)rows.push({n:v.n.slice(0,14),w,c:safeColor(v.c),id:d.id});}
     lbRows=rows.sort((a,b)=>b.w-a.w).slice(0,10);renderUpdatePanels();},()=>{});}catch(e){}}
+// All-time wins: they never reset. Everyone started from their wins in the week the board switched to all-time.
+let myAll=null;try{const a=JSON.parse(localStorage.getItem('ss-alltime')||'null');if(a&&Number.isFinite(a.w))myAll=a.w;}catch(e){}
+if(myAll==null)myAll=myWeek.k===weekKey()?(myWeek.w|0):0;
+function saveAll(){try{localStorage.setItem('ss-alltime',JSON.stringify({w:myAll}));}catch(e){}}saveAll();
 function lbWin(){if(!launched()||PREVIEW)return;const k=weekKey();if(myWeek.k!==k)myWeek={k,w:0};myWeek.w++;try{localStorage.setItem('ss-week',JSON.stringify(myWeek));}catch(e){}
-  if(lbDb&&myUserId)lbDb.collection('lb').doc(myUserId).set({n:myName||'Player',c:myColor,w:myWeek.w,k}).catch(()=>{});renderUpdatePanels();}
+  myAll++;saveAll();
+  if(lbDb&&myUserId)lbDb.collection('lb').doc(myUserId).set({n:myName||'Player',c:myColor,w:myAll,k:'all'}).catch(()=>{});renderUpdatePanels();}
 
 /* ---- custom levels (level editor) ---- */
 const ED_W=120,ED_H=22,ED_CH={[T.E]:'.',[T.S]:'#',[T.BL]:'b',[T.CL]:'c',[T.K]:'^',[T.B]:'o',[T.SP]:'>',[T.C]:'|',[T.F]:'F',[T.KD]:'v'};
@@ -2299,7 +2308,7 @@ function renderUpdatePanels(){
     const t=document.createElement('span');t.textContent=(done?'✓ ':'')+tr(c.t);const n=document.createElement('span');n.className='dn';n.textContent=done?tr('+{c} coins',{c:DAILY_COINS}):cur+' / '+c.n;
     const bar=document.createElement('i');bar.style.width=(cur/c.n*100)+'%';row.append(t,n,bar);box.appendChild(row);}
   const lb=document.getElementById('lbList');lb.textContent='';
-  if(!lbRows.length){const e=document.createElement('div');e.className='prog';e.textContent=lbDb?tr('No wins yet this week. Be the first!'):tr('The leaderboard needs online play.');lb.appendChild(e);}
+  if(!lbRows.length){const e=document.createElement('div');e.className='prog';e.textContent=lbDb?tr('No wins yet. Be the first!'):tr('The leaderboard needs online play.');lb.appendChild(e);}
   lbRows.forEach((r,i)=>{const row=document.createElement('div');row.className='lbrow'+(r.id===myUserId?' me':'');const a=document.createElement('b');a.textContent=(i+1)+'.';
     const dot=document.createElement('i');dot.style.background=dispColor(r.c);const n=document.createElement('span');n.textContent=r.n;const w=document.createElement('em');w.textContent=tr('{n} wins',{n:r.w});row.append(a,dot,n,w);lb.appendChild(row);});
   const ev=weekendEvent();const evEl=document.getElementById('evTxt');evEl.hidden=!ev;if(ev)evEl.textContent=tr('This weekend: {e}!',{e:tr(EVENTS[ev])});
@@ -2443,7 +2452,7 @@ function duelHpOf(r){if(r.me)return me.duel&&me.duel.state!=='ask'?me.duel.hp:nu
 function drawLobbyBoard(top){if(!launched()||!inGame)return;const narrow=VW<720,w=narrow?172:228,rowH=narrow?20:24,rows=lbRows.slice(0,5),meIn=rows.some(r=>r.id===myUserId);
   const extra=1+(meIn?0:1),h=(narrow?30:38)+Math.max(1,rows.length)*rowH+extra*rowH,x=VW-w-12,y=narrow?Math.round(Math.max(VH*.42,350)):top+74;
   ctx.save();ctx.globalAlpha=.94;ctx.fillStyle='#fffaf2';ctx.strokeStyle='#26203f';ctx.lineWidth=3;roundRect(ctx,x,y,w,h,14);ctx.fill();ctx.stroke();ctx.globalAlpha=1;
-  ctx.fillStyle='#ff5d8f';ctx.font=`400 ${narrow?14:17}px 'Lilita One','Arial Black',sans-serif`;ctx.textAlign='center';ctx.fillText(tr('🏆 Top winners this week'),x+w/2,y+(narrow?20:25));
+  ctx.fillStyle='#ff5d8f';ctx.font=`400 ${narrow?14:17}px 'Lilita One','Arial Black',sans-serif`;ctx.textAlign='center';ctx.fillText(tr('🏆 Top winners of all time'),x+w/2,y+(narrow?20:25));
   let ry=y+(narrow?30:38);const fs=narrow?12:14;
   if(!rows.length){ctx.fillStyle='#6b6487';ctx.font=`800 ${fs}px Nunito,system-ui,sans-serif`;ctx.fillText(lbDb?tr('No wins yet. Be the first!'):tr('Needs online play'),x+w/2,ry+rowH*.7);ry+=rowH;}
   rows.forEach((r,i)=>{const mine=r.id===myUserId;if(mine){ctx.fillStyle='rgba(255,201,60,.4)';ctx.fillRect(x+6,ry+2,w-12,rowH-2);}
@@ -2451,7 +2460,7 @@ function drawLobbyBoard(top){if(!launched()||!inGame)return;const narrow=VW<720,
     ctx.fillStyle=dispColor(r.c);ctx.beginPath();ctx.arc(x+(narrow?38:42),ry+rowH*.5,fs*.38,0,7);ctx.fill();ctx.lineWidth=1.5;ctx.stroke();
     ctx.fillStyle='#26203f';ctx.font=`800 ${fs}px Nunito,system-ui,sans-serif`;let nm=r.n;while(ctx.measureText(nm).width>w-(narrow?100:118)&&nm.length>2)nm=nm.slice(0,-1);ctx.fillText(nm,x+(narrow?48:54),ry+rowH*.72);
     ctx.textAlign='right';ctx.fillStyle='#b07a00';ctx.fillText(String(r.w),x+w-12,ry+rowH*.72);ry+=rowH;});
-  const myW=myWeek.k===weekKey()?myWeek.w:0;ctx.textAlign='center';ctx.fillStyle='#6b6487';ctx.font=`800 ${fs-1}px Nunito,system-ui,sans-serif`;ctx.fillText(tr('Your wins this week: {n}',{n:myW}),x+w/2,ry+rowH*.7);
+  const myW=myAll|0;ctx.textAlign='center';ctx.fillStyle='#6b6487';ctx.font=`800 ${fs-1}px Nunito,system-ui,sans-serif`;ctx.fillText(tr('Your total wins: {n}',{n:myW}),x+w/2,ry+rowH*.7);
   ctx.restore();}
 function duelHud(top){drawLobbyBoard(top);if(curLv!=='lobby'||!inGame)return;
   if(me.duel&&me.duel.state==='fight')txt(tr('DUEL vs {name}! First to 3 punches wins {c} coins',{name:me.duel.name,c:DUEL_COINS}),VW/2,top+232,20,'#ff4b4b');
@@ -2592,6 +2601,7 @@ function hostVote(now){
 
 langIn.addEventListener("keydown",e=>{if(e.key==="Enter")setLanguage(langIn.value);});requestAnimationFrame(frame);
 </script>
+
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

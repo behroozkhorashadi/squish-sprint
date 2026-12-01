@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796102546"></script>
-<script src="net.js?v=1796102546"></script>
+<script src="firebase-config.js?v=1796167329"></script>
+<script src="net.js?v=1796167329"></script>
 </head>
 <body>
 
@@ -439,6 +439,7 @@ function hostNow(){return isHost?Date.now():Date.now()+offset;}
 function phase(){if(!race)return 'wait';const n=hostNow();if(n<race.start-COUNT)return 'lobby';if(n<race.start)return 'countdown';if(!race.end)return 'race';return 'results';}
 
 function ensureRace(r){
+  if(!race||race.id!==r.id)myVote=null; // every round starts with a fresh vote
   race=r;r.mode=r.mode||'race';
   const key=r.mode+':'+r.seed+(r.wheels?':w':'')+(r.relay?':r':'')+(r.cl?':c'+r.cl+(customCache[r.cl]?'+':''):'')+(r.ev?':'+r.ev:'')+(r.lx?':x':'')+(r.wx?':'+r.wx:'');
   if(r.cl&&!customCache[r.cl])fetchLevel(r.cl);
@@ -779,7 +780,7 @@ function hostModeFrame(now){
 }
 // Lobby vote: each player picks Race or Tag; the host counts when the lobby ends (ties keep the rotation).
 let myVote=null;
-function castVote(m){myVote=myVote===m?null:m;publish(true);}
+function castVote(m){myVote=m;publish(true);} // a tap always votes (it used to un-vote when tapped twice)
 // Sudden death only happens when a real player made the top 5 (nobody wants to watch only bots)
 const sdComing=()=>!!(race&&race.mode==='race'&&Array.isArray(race.top5)&&race.top5.length>=2&&race.top5.some(id=>!/^b\d+$/.test(id))&&!race.relay);
 function nextRound(){
@@ -1363,23 +1364,32 @@ try{if(!localStorage.getItem('ss-slowrefund')){let n=0;for(const k in unlocked)i
   if(n){coins+=n*SLOWMO_PRICE;saveOutfits();setTimeout(()=>toast(tr('Slow-Mo is free now! You got {c} coins back.',{c:(n*SLOWMO_PRICE).toLocaleString()})),2500);}
   localStorage.setItem('ss-slowrefund','1');}}catch(e){}
 // Slow-Mo danger check: play my blob forward in a copy of the world. Returns the step I would die on (0 = safe).
-function simDie(inp,steps){const p=me.p,q=Object.assign({},p),t0=L.tt,el0=hostNow()-race.start-(me.slowOff||0)*1000;let hit=0;
-  try{for(let k=1;k<=steps;k++){L.tt=t0+k*DT;step(q,inp,L,DT,null);
+function simDie(inp,steps){return simSeq(()=>inp,steps);}
+function simSeq(seq,steps){const p=me.p,q=Object.assign({},p),t0=L.tt,el0=hostNow()-race.start-(me.slowOff||0)*1000;let hit=0;
+  try{for(let k=1;k<=steps;k++){L.tt=t0+k*DT;step(q,seq(k),L,DT,null);
       if(q.dead||q.y+P.h>L.H+.2){hit=k;break;} // squished, or fallen out the bottom of a pit
       if(race.mode==='lava'&&(q.y+P.h>lavaY(el0+k*DT*1000)+.15||ballHit(q,el0+k*DT*1000))){hit=k;break;}
       if(q.fin)break;}}finally{L.tt=t0;}
   return hit;}
 // Danger = with the keys I am holding I die in the next 0.6 s, BUT some other move would still save me
 // (so it never slows down when nothing can help, and never when I am fine).
-function dangerAhead(){const p=me.p;if(p.slip>0)return false;const inp=input(),hit=simDie(inp,36);if(!hit)return false;
-  const flip={l:inp.r,r:inp.l};
-  const alts=[{l:0,r:0,j:0,d:0},{...inp,j:1},{...inp,d:1},{...inp,j:1,d:1},{...flip,j:0,d:0},{...flip,j:1,d:0},{...flip,j:0,d:1},{l:0,r:0,j:1,d:0}];
-  return alts.some(a=>!simDie(a,36));}
+// Slow-Mo fires at the LAST moment an escape still works, so the slow part lands right on the danger
+// (not 0.8 s early, and not when you were about to jump anyway).
+const SLOW_LOOK=48,SLOW_LEAD=10;
+function slowAlts(inp){const flip={l:inp.r,r:inp.l,j:0,d:0},st={l:0,r:0,j:0,d:0},c=a=>()=>a;
+  const jd=(b,dk)=>k=>({...b,j:k<=18?1:0,d:k>=dk&&k<=dk+3?1:0}); // jump, then dash in the air
+  const rj=b=>k=>({...b,j:k>1?1:0}); // let go of jump for a moment, then jump (if it was already held)
+  return [c(st),c({...inp,j:1}),rj({...inp,j:0}),c({...inp,d:1}),jd(inp,7),jd(inp,14),c({...st,j:1}),c(flip),c({...flip,j:1}),jd(flip,9),c({...flip,d:1})];}
+function canEscape(inp,delay){const pre=k=>k<=delay?inp:null;
+  return slowAlts(inp).some(a=>!simSeq(k=>pre(k)||a(k-delay),SLOW_LOOK+delay));}
+function dangerAhead(){const p=me.p;if(p.slip>0)return false;const inp=input();if(!simDie(inp,SLOW_LOOK))return false;
+  if(!canEscape(inp,0))return false; // nothing can save you now
+  return !canEscape(inp,SLOW_LEAD);} // only fire once waiting a bit longer would be too late
 function slowGate(dt){const p=me.p;
   if(!(me.slowT>0)){me.slowCd=(me.slowCd||0)-dt;
-    if(me.slowCd<=0&&hasSlowmo()&&curLv==='race'&&phase()==='race'&&!p.dead&&!p.fin&&dangerAhead()){me.slowT=1.1;me.slowCd=2.5;me.slowAcc=0;me.slowExt=0;tone(600,150,.5,'sine',.06);toast(tr('⏱ Slow-Mo!'));}}
+    if(me.slowCd<=0&&hasSlowmo()&&curLv==='race'&&phase()==='race'&&!p.dead&&!p.fin&&dangerAhead()){me.slowT=1;me.slowCd=2.5;me.slowAcc=0;me.slowExt=0;tone(600,150,.5,'sine',.06);toast(tr('⏱ Slow-Mo!'));}}
   if(me.slowT>0){me.slowT-=dt;
-    if(me.slowT<.15&&!me.slowExt&&!p.dead&&dangerAhead()){me.slowT+=.6;me.slowExt=1;} // still in trouble: a little more time, once
+    if(me.slowT<.15&&(me.slowExt||0)<2&&!p.dead&&simDie(input(),24)&&canEscape(input(),0)){me.slowT+=.5;me.slowExt=(me.slowExt||0)+1;} // still in trouble: a little more time, once
     me.slowOff=(me.slowOff||0)+dt*(1-SLOW_RATE);me.slowAcc=(me.slowAcc||0)+SLOW_RATE;if(me.slowAcc<1)return true;me.slowAcc-=1;}
   return false;}
 function upgrade(slot,it){const lv=lvOf(it.id);if(!upgradable(it)||lv>=MAXLV)return;const cost=upCost(it,lv+1);if(coins<cost)return;

@@ -17,7 +17,26 @@
       "lb": {
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['n','w','k']) && newData.child('n').isString() && newData.child('n').val().length <= 14 && newData.child('w').isNumber() && newData.child('w').val() >= 0 && newData.child('w').val() <= 100000 && newData.child('k').isString() && newData.child('k').val().length <= 12 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 12))"
+          ".validate": "newData.hasChildren(['n','w','k']) && newData.child('n').isString() && newData.child('n').val().length <= 14 && newData.child('w').isNumber() && newData.child('w').val() >= 0 && newData.child('w').val() <= 100000 && newData.child('k').isString() && newData.child('k').val().length <= 12 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 12)) && (!newData.child('t').exists() || (newData.child('t').isString() && newData.child('t').val().length <= 16))"
+        }
+      },
+      "tt": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length <= 14 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 12))",
+          "b": { "$course": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 3600" } }
+        }
+      },
+      "gl": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          "l": { "$level": { ".validate": "$level.length <= 40 && newData.val() === 1" } }
+        }
+      },
+      "tour": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n','w','k']) && newData.child('n').isString() && newData.child('n').val().length <= 14 && newData.child('w').isNumber() && newData.child('w').val() >= 0 && newData.child('w').val() <= 1000 && newData.child('k').isString() && newData.child('k').val().length <= 12 && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 12))"
         }
       },
       "levels": {

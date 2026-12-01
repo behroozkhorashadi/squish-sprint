@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796085809"></script>
-<script src="net.js?v=1796085809"></script>
+<script src="firebase-config.js?v=1796085983"></script>
+<script src="net.js?v=1796085983"></script>
 </head>
 <body>
 
@@ -162,7 +162,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
       <div class="uprow ride"><span class="from" data-i18n="Wheels ride">Wheels ride</span><button id="rideSkate" class="buy" type="button" data-i18n="Skateboard">Skateboard</button><button id="rideScoot" class="buy" type="button" data-i18n="Scooter">Scooter</button></div></div>
     <div class="field">
       <div class="wardhead"><label data-i18n="Wardrobe">Wardrobe</label><span class="coinpill"><i aria-hidden="true"></i><b id="coins">0</b>&nbsp;<span data-i18n="coins">coins</span></span></div>
-      <div class="tabs" role="group" aria-label="Wardrobe section"><button class="tab" type="button" data-tab="hat" data-i18n="Hats">Hats</button><button class="tab" type="button" data-tab="face" data-i18n="Face">Face</button><button class="tab" type="button" data-tab="top" data-i18n="Tops">Tops</button><button class="tab" type="button" data-tab="skin" data-i18n="Skins">Skins</button></div>
+      <div class="tabs" role="group" aria-label="Wardrobe section"><button class="tab" type="button" data-tab="hat" data-i18n="Hats">Hats</button><button class="tab" type="button" data-tab="face" data-i18n="Face">Face</button><button class="tab" type="button" data-tab="top" data-i18n="Tops">Tops</button><button class="tab" type="button" data-tab="skin" data-i18n="Skins">Skins</button><button class="tab" type="button" data-tab="pet" id="petTab" hidden data-i18n="Pets">Pets</button></div>
       <div id="items" class="items"></div>
       <div class="info" aria-live="polite">
         <div class="info-top"><strong id="iName"></strong><button id="iBuy" class="buy" type="button" hidden>Buy</button></div>
@@ -545,7 +545,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:57,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:58,e:lastErr||null,vote:myVote,du:duelPresence(),ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride,w.pet||'none'])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1116,6 +1116,7 @@ function draw(ph){
   // racers: others first, me last
   for(const r of list)if(r.dash&&!r.dead)trail(r);
   for(const r of list.filter(r=>!r.me))if(!r.dead&&(curFx=fxOf(r)))drawBlob(r.x,r.y,r.vx,r.vy,r.ground,r.face,r.color,r.name,false,r.seed,r.fin,r.look);
+  drawPets(list);
   for(const r of list.filter(r=>r.me))if(!r.dead&&(curFx=fxOf(r)))drawBlob(r.x,r.y,r.vx,r.vy,r.ground,r.face,r.color,r.name,true,r.seed,r.fin,r.look);
   if(race&&race.mode==='tag'&&race.it&&phase()==='race'){const r=list.find(q=>q.id===race.it);if(r&&!r.dead){const sx=(r.x+P.w/2-cam.x)*TS,sy=(r.y-cam.y)*TS-TS*1.55,b=Math.sin(tNow*8)*3;
     ctx.fillStyle='#ff4b4b';ctx.strokeStyle='#26203f';ctx.lineWidth=2.5;roundRect(ctx,sx-TS*.5,sy-TS*.5+b,TS,TS*.55,8);ctx.fill();ctx.stroke();
@@ -1247,6 +1248,18 @@ const OUTFITS={
     {id:"cape",name:"Hero Cape",price:700,ench:["double","spring1"]},
     {id:"tux",name:"Tuxedo",price:850,ench:["swift1","spring1","quick"]},
   ],
+  pet:[ // pets follow you around (10 PM update)
+    {id:'none',name:'No pet'},
+    {id:'bat',name:'Bat',icon:'🦇',price:300,launch2:true},
+    {id:'puppy',name:'Puppy',icon:'🐶',price:400,launch2:true},
+    {id:'kitty',name:'Kitty',icon:'🐱',price:400,launch2:true},
+    {id:'ghosty',name:'Ghosty',icon:'👻',price:600,launch2:true,ench:['quick']},
+    {id:'robot',name:'Robot',icon:'🤖',price:800,launch2:true,ench:['long']},
+    {id:'octo',name:'Octopus',icon:'🐙',price:900,launch2:true,ench:['spring1']},
+    {id:'dragon',name:'Dragon',icon:'🐉',price:1200,launch2:true,ench:['swift1']},
+    {id:'unicorn',name:'Unicorn',icon:'🦄',price:1500,launch2:true,ench:['spring1','swift1']},
+    {id:'alien',name:'Alien',icon:'👽',price:2500,launch2:true,ench:['double','long']},
+  ],
   skin:[
     {id:'classic',name:'Classic Jelly'},
     {id:'galaxy',name:'Galaxy',price:400,ench:['double']},
@@ -1266,9 +1279,9 @@ const OUTFITS={
     {id:'brother',name:'Brother',brother:true,ench:['swift2','spring2','double','long','quick']},
     {id:'sister',name:'Sister',sister:true,ench:['swift2','spring2','double','long','quick']},
   ]};
-const SLOTS=["hat","face","top","skin"];
+const SLOTS=["hat","face","top","skin","pet"];
 const REWARD=[50,35,25];const REWARD_FIN=15,REWARD_DNF=5;
-let stats={fin:0,wins:0,top3:0,clean:0,dash:0,t0:0,t1:0,t2:0,t3:0,flawless:0,sdSurv:0,lvl:1},unlocked={},outfit={hat:"none",face:"none",top:"none",skin:"classic"},coins=0,isOwner=false;
+let stats={fin:0,wins:0,top3:0,clean:0,dash:0,t0:0,t1:0,t2:0,t3:0,flawless:0,sdSurv:0,lvl:1},unlocked={},outfit={hat:"none",face:"none",top:"none",skin:"classic",pet:"none"},coins=0,isOwner=false;
 try{stats=Object.assign(stats,JSON.parse(localStorage.getItem('ss-stats')||'{}'));unlocked=JSON.parse(localStorage.getItem('ss-unlocks')||'{}')||{};
   outfit=Object.assign(outfit,JSON.parse(localStorage.getItem('ss-outfit')||'{}'));coins=Math.max(0,parseInt(localStorage.getItem('ss-coins')||'0',10)||0);}catch(e){}
 const saveOutfits=()=>{try{localStorage.setItem('ss-levels',JSON.stringify(typeof levels==='object'?levels:{}));localStorage.setItem('ss-stats',JSON.stringify(stats));localStorage.setItem('ss-unlocks',JSON.stringify(unlocked));
@@ -1366,9 +1379,9 @@ function setOwner(v){
   fixOutfit();renderWardrobe();
 }
 
-function lookFrom(o){const a=Array.isArray(o)?o:[];return {hat:validId("hat",String(a[0])),face:validId("face",String(a[1])),skin:validId("skin",String(a[2])),top:validId("top",String(a[3])),glow:validGlow(a[4]),ride:a[5]==='scooter'?'scooter':'skate'};}
+function lookFrom(o){const a=Array.isArray(o)?o:[];return {hat:validId("hat",String(a[0])),face:validId("face",String(a[1])),skin:validId("skin",String(a[2])),top:validId("top",String(a[3])),glow:validGlow(a[4]),ride:a[5]==='scooter'?'scooter':'skate',pet:validId("pet",String(a[6]))};}
 function botLook(r){const pick=(slot,chance)=>{const l=OUTFITS[slot].filter(i=>!i.owner&&!i.brother&&!i.sister&&!i.launch);return r()<chance?l[1+Math.floor(r()*(l.length-1))].id:l[0].id;};
-  return {hat:pick("hat",.65),face:pick("face",.4),skin:pick("skin",.25),top:pick("top",.35),ride:r()<.5?'scooter':'skate'};}
+  return {hat:pick("hat",.65),face:pick("face",.4),skin:pick("skin",.25),top:pick("top",.35),ride:r()<.5?'scooter':'skate',pet:(pr=>pr<.35&&launched2()?OUTFITS.pet[1+Math.floor((pr/.35)*(OUTFITS.pet.length-1))%(OUTFITS.pet.length-1)].id:'none')(r())};}
 /* ---- skins: body fill ---- */
 function skinFillBase(g,id,color,w,h,t){
   if(id==='galaxy'){const gr=g.createLinearGradient(0,-h,0,0);gr.addColorStop(0,'#3a2a7a');gr.addColorStop(1,'#1a1240');return gr;}
@@ -1630,13 +1643,13 @@ function renderWardrobe(){
   const box=document.getElementById('items');if(!box)return;box.textContent='';
   document.getElementById('coins').textContent=coins.toLocaleString();
   for(const t of document.querySelectorAll('.tab'))t.setAttribute('aria-pressed',String(t.dataset.tab===wardTab));
-  const list=OUTFITS[wardTab].filter(it=>(!it.launch||launched())&&(!it.owner||isOwner)&&(!it.brother||isBrother)&&(!it.sister||isSister));
+  const list=OUTFITS[wardTab].filter(it=>(!it.launch||launched())&&(!it.launch2||launched2())&&(!it.owner||isOwner)&&(!it.brother||isBrother)&&(!it.sister||isSister));
   for(const it of list){
     const b=document.createElement('button');b.className='item';b.type='button';const own=hasItem(it),worn=outfit[wardTab]===it.id;
     b.setAttribute('aria-pressed',String(worn));b.setAttribute('aria-label',tr(it.name)+(own?'':it.price?` (${it.price})`:' 🔒'));
     b.classList.toggle('locked',!own);b.classList.toggle('sel',(wardSel||outfit[wardTab])===it.id);
     const c=document.createElement('canvas');c.width=88;c.height=88;b.appendChild(c);
-    previewBlob(c,{hat:wardTab==='hat'?it.id:outfit.hat,face:wardTab==='face'?it.id:outfit.face,skin:wardTab==="skin"?it.id:outfit.skin,top:wardTab==="top"?it.id:outfit.top});
+    previewBlob(c,{hat:wardTab==='hat'?it.id:outfit.hat,face:wardTab==='face'?it.id:outfit.face,skin:wardTab==="skin"?it.id:outfit.skin,top:wardTab==="top"?it.id:outfit.top,pet:wardTab==="pet"?it.id:outfit.pet});
     if(!own){const l=document.createElement('span');l.className='tag';l.textContent=it.price?`${it.price}`:'🔒';if(it.price)l.classList.add('price');b.appendChild(l);}
     else if(lvOf(it.id)>1){const l=document.createElement('span');l.className='tag ench';l.textContent='★'+lvOf(it.id);b.appendChild(l);}
     else if(it.ench){const l=document.createElement('span');l.className='tag ench';l.textContent='✦';b.appendChild(l);}
@@ -1712,6 +1725,7 @@ function previewBlob(c,look){look=withBuiltIns(look);
   drawFaceItem(g,look.face,w,h,1,'under');
   if(look.skin==='founder')demonFace(g,w,h,1,t);else for(const s of [-1,1]){const px=w*.1+s*w*.17,ey=-h*.56;g.fillStyle='#fff';g.beginPath();g.ellipse(px,ey,w*.12,h*.16,0,0,7);g.fill();g.fillStyle='#26203f';g.beginPath();g.ellipse(px+w*.04,ey,w*.06,h*.085,0,0,7);g.fill();}
   drawFaceItem(g,look.face,w,h,1,'over');drawHat(g,look.hat,w,h,1,t);g.restore();
+  {const pi=look.pet&&look.pet!=='none'?itemOf('pet',look.pet):null;if(pi&&pi.icon){g.font='24px system-ui,sans-serif';g.textAlign='center';g.fillText(pi.icon,70,30+Math.sin(t*3)*2);}}
 }
 
 /* ================= lobby ================= */
@@ -2306,6 +2320,7 @@ function renderUpdatePanels(){
   const teaser=document.getElementById('teaser'),up=document.getElementById('upd');if(!teaser||!up)return;
   const on=launched();teaser.hidden=on;up.hidden=!on;document.getElementById('emotes').hidden=!(on&&inGame);
   if(!on){document.getElementById('teaseT').textContent=untilLaunch();return;}
+  {const pt=document.getElementById('petTab');if(pt)pt.hidden=!launched2();}
   {const t2=document.getElementById('teaser2');if(t2){t2.hidden=launched2();if(!t2.hidden)document.getElementById('tease2T').textContent=untilLaunch2();}}
   const need=xpNeed(xp.lv),b=badgeOf(xp.lv),nb=BADGES.slice().reverse().find(x=>x[0]>xp.lv);
   document.getElementById('lvTxt').textContent=tr('Level {n}',{n:xp.lv})+(b?' · '+tr(b[1]):'');
@@ -2477,6 +2492,12 @@ function duelHud(top){drawLobbyBoard(top);if(curLv!=='lobby'||!inGame)return;
   else if(duelNear)txt(tr('Press C (or 👊) to challenge {name} to a duel',{name:duelNear.name}),VW/2,VH-(touchOn?190:70),17,'#fff','center','800');}
 /* ================= Boss Battle: everyone teams up against a giant blob ================= */
 const BOSS_TIME=90000,BW=3.4,BH=3,BFLOOR=15,BGRAV=42,BALL_G=30;
+// pets: float behind their owner and follow with a little lag
+const petPos=new Map();
+function drawPets(list){for(const r of list){if(r.dead)continue;const pid=r.look&&r.look.pet;if(!pid||pid==='none'){petPos.delete(r.id);continue;}const it=itemOf('pet',pid);if(!it.icon)continue;
+  const tx=r.x+P.w/2-(r.face||1)*1.05,ty=r.y-.45+Math.sin(tNow*3+(r.seed||0))*.18;let q=petPos.get(r.id);if(!q||Math.abs(q.x-tx)>8||Math.abs(q.y-ty)>8){q={x:tx,y:ty};petPos.set(r.id,q);}
+  q.x+=(tx-q.x)*.12;q.y+=(ty-q.y)*.12;const [sx,sy]=W2S(q.x,q.y);if(sx<-TS||sx>VW+TS)continue;
+  ctx.save();ctx.font=`${Math.round(TS*.62)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';if(q.x>r.x+P.w/2){ctx.translate(sx,sy);ctx.scale(-1,1);ctx.fillText(it.icon,0,0);}else ctx.fillText(it.icon,sx,sy);ctx.restore();}}
 const ACTS=['walk','stomp','throw','prep','charge','stun','rest'];
 function bossMaxHp(){const humans=participants().filter(q=>q.bot==null).length;return 150+Math.max(0,humans-1)*40;}
 function bossArena(seed){const W=46,H=22,g=BFLOOR,{t,row}=arenaBase(W,H,g);row(3,9,11,T.CL);row(36,42,11,T.CL);row(18,27,8,T.CL);row(11,15,6,T.CL);row(30,34,6,T.CL);

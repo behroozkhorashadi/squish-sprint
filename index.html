@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796089409"></script>
-<script src="net.js?v=1796089409"></script>
+<script src="firebase-config.js?v=1796089767"></script>
+<script src="net.js?v=1796089767"></script>
 </head>
 <body>
 
@@ -122,6 +122,12 @@ kbd{font:800 11px var(--body);border:1.5px solid var(--muted);border-bottom-widt
 .tease{font:400 30px var(--display);color:var(--jelly)}
 .tradebox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(380px,92vw);max-height:70vh;overflow:auto;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 var(--ink)}
 .tlist{display:flex;flex-wrap:wrap;gap:6px}.trow{display:flex;gap:8px;justify-content:flex-end}#teamIn{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid var(--ink)}
+.spbar{height:10px;border-radius:6px;background:rgba(38,32,63,.12);overflow:hidden;margin:8px 0 4px}.spbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc93c,#ff7ac6)}
+.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin-top:8px}.spc{display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-radius:8px;background:rgba(38,32,63,.06);opacity:.6;font-size:11px}
+.spc b{font-size:10px;color:var(--muted)}.spc.big span{font-size:20px}.spc.got{opacity:1;background:rgba(255,201,60,.35)}#seasonCard summary{cursor:pointer}.tlist.stk .buy{font-size:22px;padding:4px 8px}
+#throwBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;align-items:center;gap:6px;background:rgba(38,32,63,.8);color:#fff;padding:6px 10px;border-radius:14px;font:400 14px var(--display)}
+#throwBar button{font-size:22px;border:2px solid #fff;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer;padding:2px 8px}
+#vote button.vprev{display:grid;grid-template-columns:auto 1fr;column-gap:6px;text-align:left;align-items:center}.vprev .vi{grid-row:span 2;font-size:22px}.vprev small{font:600 11px Nunito,system-ui,sans-serif;opacity:.75}
 .galist{display:flex;flex-direction:column;gap:6px;margin-top:8px}.galrow{display:flex;align-items:center;gap:6px;font-size:13px}.galname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .galname em{font-style:normal;color:var(--muted);font-size:12px}#galCard summary{cursor:pointer}.galrow .buy[aria-pressed="true"]{background:var(--sun)}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
@@ -190,6 +196,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
       <div class="upcard"><div class="uphead"><b id="lvTxt"></b><span id="evTxt" class="evtag" hidden></span></div><div class="bar"><span id="lvBar"></span></div><div id="lvSub" class="prog"></div></div>
       <div class="upcard"><b data-i18n="Daily challenges">Daily challenges</b><div id="dailyList" class="dlist"></div></div>
       <div class="upcard"><b data-i18n="Top winners of all time">Top winners of all time</b><div id="lbList"></div></div>
+      <details class="upcard" id="seasonCard" hidden><summary><b data-i18n="🎟️ Season Pass">🎟️ Season Pass</b> <span id="seasonTxt" class="prog"></span></summary>
+        <div class="spbar"><i id="seasonBar"></i></div><div class="prog" data-i18n="Play rounds to earn Season XP. Rewards unlock by themselves. Levels 10, 20 and 30 give pets you cannot buy!">Play rounds to earn Season XP. Rewards unlock by themselves. Levels 10, 20 and 30 give pets you cannot buy!</div><div id="seasonGrid" class="spgrid"></div></details>
       <details class="upcard" id="trophyCard" hidden><summary><b data-i18n="🏅 Trophy cabinet">🏅 Trophy cabinet</b> <span id="trophyCount" class="prog"></span></summary><div id="trophyGrid" class="tgrid"></div></details>
       <div class="upcard" id="ttCard" hidden><b data-i18n="⏱ Time Trials: race alone against your best ghost">⏱ Time Trials: race alone against your best ghost</b>
         <div class="langrow"><select id="ttSel" aria-label="Course"></select><button id="ttGo" class="buy" type="button" data-i18n="Start">Start</button></div>
@@ -225,6 +233,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 <div id="emotes" hidden></div>
 <div id="chatlog" hidden aria-live="polite"></div>
 <div id="tradeBox" class="tradebox" hidden role="dialog" aria-label="Trade"></div>
+<div id="throwBar" hidden><span data-i18n="Throw at the racers:">Throw at the racers:</span><button type="button" data-k="party" aria-label="Throw confetti">🎉</button><button type="button" data-k="tomato" aria-label="Throw a tomato">🍅</button><button type="button" data-k="flower" aria-label="Throw flowers">🌸</button></div>
 <form id="chatbar" hidden autocomplete="off"><input id="chatIn" maxlength="80" placeholder="Say something nice…" aria-label="Chat message" spellcheck="false"><button type="submit" class="buy">Send</button></form>
 <div id="editor" hidden role="dialog" aria-label="Level editor">
   <div class="edbar"><input id="edName" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Level name"><div id="edTools" class="edtools"></div>
@@ -564,7 +573,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:64,e:lastErr||null,vote:myVote,du:duelPresence(),tr:tradePresence(),tm:launched2()&&myTeam?myTeam:null,ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame&&!tt?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride,w.pet||'none'])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:65,e:lastErr||null,vote:myVote,du:duelPresence(),tr:tradePresence(),th:launched2()?myThrow:null,sk:launched2()&&mySticks.length?mySticks:null,tm:launched2()&&myTeam?myTeam:null,ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame&&!tt?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride,w.pet||'none'])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,cl:race.cl||null,ev:race.ev||null,wx:race.wx||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -1135,7 +1144,7 @@ function draw(ph){
   // racers: others first, me last
   for(const r of list)if(r.dash&&!r.dead)trail(r);
   for(const r of list.filter(r=>!r.me))if(!r.dead&&(curFx=fxOf(r)))drawBlob(r.x,r.y,r.vx,r.vy,r.ground,r.face,r.color,r.name,false,r.seed,r.fin,r.look);
-  drawGhost();drawPets(list);
+  drawGhost();drawStickers();drawPets(list);
   for(const r of list.filter(r=>r.me))if(!r.dead&&(curFx=fxOf(r)))drawBlob(r.x,r.y,r.vx,r.vy,r.ground,r.face,r.color,r.name,true,r.seed,r.fin,r.look);
   if(race&&race.mode==='tag'&&race.it&&phase()==='race'){const r=list.find(q=>q.id===race.it);if(r&&!r.dead){const sx=(r.x+P.w/2-cam.x)*TS,sy=(r.y-cam.y)*TS-TS*1.55,b=Math.sin(tNow*8)*3;
     ctx.fillStyle='#ff4b4b';ctx.strokeStyle='#26203f';ctx.lineWidth=2.5;roundRect(ctx,sx-TS*.5,sy-TS*.5+b,TS,TS*.55,8);ctx.fill();ctx.stroke();
@@ -1145,7 +1154,7 @@ function draw(ph){
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;const x=(p.x-cam.x)*TS,y=(p.y-cam.y)*TS,s=p.size*TS;
     if(p.rect){ctx.save();ctx.translate(x,y);ctx.rotate(p.life*8);ctx.fillRect(-s/2,-s/4,s,s/2);ctx.restore();}else{ctx.beginPath();ctx.arc(x,y,s,0,7);ctx.fill();}}
   ctx.globalAlpha=1;
-  drawWeather();hud(ph,list);
+  drawThrows();drawNight();drawWeather();hud(ph,list);
 }
 function txt(s,x,y,size,color,align,font){ctx.font=`${font||"400"} ${size}px ${font?"Nunito,system-ui,sans-serif":"'Lilita One','Arial Black',sans-serif"}`;ctx.textAlign=align||'center';ctx.lineJoin='round';
   ctx.lineWidth=Math.max(3,size*.16);ctx.strokeStyle='#26203f';ctx.strokeText(s,x,y);ctx.fillStyle=color||'#fff';ctx.fillText(s,x,y);}
@@ -1279,6 +1288,9 @@ const OUTFITS={
     {id:'octo',name:'Octopus',icon:'🐙',price:900,launch2:true,ench:['spring1']},
     {id:'dragon',name:'Dragon',icon:'🐉',price:1200,launch2:true,ench:['swift1']},
     {id:'unicorn',name:'Unicorn',icon:'🦄',price:1500,launch2:true,ench:['spring1','swift1']},
+    {id:'penguin',name:'Penguin',icon:'🐧',launch2:true,how:'Season Pass level 10'},
+    {id:'fox',name:'Fox',icon:'🦊',launch2:true,ench:['quick'],how:'Season Pass level 20'},
+    {id:'trex',name:'T-Rex',icon:'🦖',launch2:true,ench:['spring1','swift1'],how:'Season Pass level 30'},
     {id:'alien',name:'Alien',icon:'👽',price:2500,launch2:true,ench:['double','long']},
   ],
   skin:[
@@ -1390,7 +1402,7 @@ function recordRace(ranked){ // once per race I ran, when it ends
   if(race.mode==='rush')earned+=(race.cs||{})[myId()]||0;
   if(race.ev==='coins2')earned*=2;
   coins+=earned;lastReward={id:race.id,coins:earned,place};
-  stats.coinsEarned=(stats.coinsEarned||0)+earned;if(race.mode==='boss'&&race.bwin)stats.bosses=(stats.bosses||0)+1;if(race.mode==='lava'&&survived)stats.lava=(stats.lava||0)+1;
+  stats.coinsEarned=(stats.coinsEarned||0)+earned;if(race.mode==='boss'&&race.bwin){stats.bosses=(stats.bosses||0)+1;dayAdd('boss',1);}if(race.mode==='lava'&&survived)stats.lava=(stats.lava||0)+1;
   if(place&&race.mode==='race'&&!relayT){stats.fin++;const tk='t'+THEMES.indexOf(L.theme);stats[tk]=(stats[tk]||0)+1;if(myDeaths===0)stats.clean++;if(place===1)stats.wins++;if(place<=3)stats.top3++;
     if(place===1&&myDeaths===0&&race.lx)stats.flawless=(stats.flawless||0)+1;}
   if(survived&&race.mode==='sd'&&race.lx)stats.sdSurv=(stats.sdSurv||0)+1;
@@ -1943,7 +1955,7 @@ const LAUNCH=Date.UTC(2026,10,28,8,0,0);
 let PREVIEW=false;try{PREVIEW=/[#&]preview\b/.test(location.hash);}catch(e){}
 const launched=()=>PREVIEW||Date.now()>=LAUNCH;
 // The 10 PM update (Mon Nov 30 2026, Pacific): hidden until then, except in the #preview link
-const WEATHER={clear:{icon:'☀️',say:'Clear skies'},rain:{icon:'🌧️',say:'Rain: the ground is slippery!'},wind:{icon:'🌬️',say:'Windy: gusts push you sideways!'},snow:{icon:'❄️',say:'Snow: very slippery, take it slow!'}};
+const WEATHER={clear:{icon:'☀️',say:'Clear skies'},rain:{icon:'🌧️',say:'Rain: the ground is slippery!'},wind:{icon:'🌬️',say:'Windy: gusts push you sideways!'},snow:{icon:'❄️',say:'Snow: very slippery, take it slow!'},night:{icon:'🌙',say:'Night race: stay near the light!'}};
 const windNow=t=>Math.sin(t*.55)*1.2+Math.sin(t*1.7)*.5;
 function drawWeather(){if(!L||!L.wx||L.wx==='clear'||curLv!=='race')return;const t=tNow;ctx.save();
   if(L.wx==='rain'){ctx.strokeStyle='rgba(170,200,255,.55)';ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<90;k++){const x=((k*137.5+t*120)%(VW+100))-50,y=((k*61.3+t*900)%(VH+40))-20;ctx.moveTo(x,y);ctx.lineTo(x-4,y+14);}ctx.stroke();ctx.fillStyle='rgba(40,60,110,.12)';ctx.fillRect(0,0,VW,VH);}
@@ -1969,7 +1981,7 @@ function pickVoteKinds(cur,seed){const r=rng(seed^0x51a7),pool=Object.keys(MODES
 function roundExtras(opts,seed){
   if(!launched())return {wheels:!!opts.wheels};
   const ev=weekendEvent();let o={wheels:!!opts.wheels,relay:!!opts.relay,cl:opts.cl||null,ev,lx:1};
-  if(launched2()&&opts.mode==='race'&&!opts.relay){const wr=rng((seed^0x5ea7)>>>0);o.wx=['clear','clear','rain','wind','snow'][Math.floor(wr()*5)];}
+  if(launched2()&&opts.mode==='race'&&!opts.relay){const wr=rng((seed^0x5ea7)>>>0);o.wx=['clear','clear','rain','wind','snow','night'][Math.floor(wr()*6)];}
   if(ev==='wheels'&&opts.mode==='race'&&!opts.relay&&!opts.cl)o.wheels=true;
   o.vo=opts.mode==='sd'?null:pickVoteKinds(modeKey(Object.assign({mode:opts.mode},o)),seed);
   return o;
@@ -1981,14 +1993,14 @@ function weekendEvent(){if(!launched())return null;const d=new Date(),day=d.getD
   const wk=Math.floor((d.getTime()-d.getTimezoneOffset()*60000-4*864e5)/(7*864e5));return ['lowg','wheels','coins2'][((wk%3)+3)%3];}
 
 /* ---- power-up boxes (race, wheels and relay rounds) ---- */
-const POWERS=[{k:'speed',name:'Speed Boost',icon:'⚡',w:30},{k:'shield',name:'Shield',icon:'🛡️',w:25},{k:'mega',name:'Giant Jump',icon:'🦘',w:25},{k:'banana',name:'Banana Peel',icon:'🍌',w:20}];
+const POWERS=[{k:'speed',name:'Speed Boost',icon:'⚡',w:30},{k:'shield',name:'Shield',icon:'🛡️',w:25},{k:'mega',name:'Giant Jump',icon:'🦘',w:25},{k:'rocket',name:'Rocket',icon:'🚀',w:15,l2:1},{k:'ghost',name:'Ghost Mode',icon:'👻',w:15,l2:1},{k:'banana',name:'Banana Peel',icon:'🍌',w:20}];
 function placeBoxes(L,seed){const r=rng(seed^0x77aa33),out=[];
   for(let x=24;x<L.finishX-12;x+=22+Math.floor(r()*12)){
     for(let y=2;y<L.H-1;y++){const v=tile(L,x,y);if(v===T.K||v===T.KD||v===T.F||v===T.C)break;
       if(solidV(v)||v===T.CL){if(y>=5&&!tile(L,x,y-1)&&!tile(L,x,y-2)&&!tile(L,x,y-3))out.push({x:x+.5,y:y-1.7});break;}}}
   return out;}
-function randPower(bot){const list=bot?POWERS.filter(p=>p.k!=='banana'):POWERS,tot=list.reduce((a,p)=>a+p.w,0);let x=Math.random()*tot;for(const p of list){x-=p.w;if(x<0)return p;}return list[0];}
-function givePower(p,pw){if(pw.k==='speed')p.boost=2.5;else if(pw.k==='shield')p.shield=8;else if(pw.k==='mega')p.mega=8;}
+function randPower(bot){const list=POWERS.filter(p=>(!bot||p.k!=='banana')&&(!p.l2||launched2())),tot=list.reduce((a,p)=>a+p.w,0);let x=Math.random()*tot;for(const p of list){x-=p.w;if(x<0)return p;}return list[0];}
+function givePower(p,pw){if(pw.k==='rocket'){p.vy=-15;p.vx=(p.face||1)*15;p.boost=1.5;p.ground=false;p.dashT=0;return;}if(pw.k==='ghost'){p.inv=4;return;}if(pw.k==='speed')p.boost=2.5;else if(pw.k==='shield')p.shield=8;else if(pw.k==='mega')p.mega=8;}
 function tickFx(p,dt){if(p.shield>0)p.shield-=dt;if(p.inv>0)p.inv-=dt;if(p.mega>0)p.mega-=dt;if(p.slip>0)p.slip-=dt;if(p.bumpT>0)p.bumpT-=dt;if(p.pcd>0)p.pcd-=dt;if(p.punchT>0)p.punchT-=dt;}
 function boxGrab(p,taken,now){if(!L||!L.boxes)return null;const cx=p.x+P.w/2,cy=p.y+P.h/2;
   for(let i=0;i<L.boxes.length;i++){const b=L.boxes[i];if((taken[i]||0)>now)continue;if(Math.abs(b.x-cx)<.85&&Math.abs(b.y-cy)<.9){taken[i]=now+4000;return i;}}return null;}
@@ -2021,7 +2033,7 @@ const xpNeed=lv=>80+lv*20;
 const BADGES=[[35,'Diamond','#7df9ff'],[20,'Gold','#ffc93c'],[10,'Silver','#d7dce6'],[5,'Bronze','#d08a4a']];
 const badgeOf=lv=>BADGES.find(b=>lv>=b[0])||null;
 function saveXP(){try{localStorage.setItem('ss-xp',JSON.stringify(xp));}catch(e){}}
-function addXP(n){if(!launched()||!(n>0))return;xp.xp+=Math.round(n);let up=0;
+function addXP(n){if(!launched()||!(n>0))return;try{seasonAdd(n);}catch(e){}xp.xp+=Math.round(n);let up=0;
   while(xp.xp>=xpNeed(xp.lv)){xp.xp-=xpNeed(xp.lv);xp.lv++;up++;const bonus=xp.lv*10;coins+=bonus;
     const b=badgeOf(xp.lv);toast(b&&b[0]===xp.lv?tr('Level {n}! You earned the {badge} badge!',{n:xp.lv,badge:tr(b[1])}):tr('Level up! You are level {n} (+{c} coins)',{n:xp.lv,c:bonus}));}
   stats.lvl=xp.lv;saveXP();saveOutfits();
@@ -2033,11 +2045,12 @@ function botLevel(seed){return 1+((seed*7+3)%17);}
 const DAILY=[{k:'wins',n:1,t:'Win a race'},{k:'fin',n:3,t:'Finish 3 races'},{k:'sdSurv',n:1,t:'Survive a Sudden Death'},{k:'dash',n:40,t:'Dash 40 times'},
   {k:'clean',n:1,t:'Finish a race without getting squished'},{k:'wheels',n:2,t:'Finish 2 Wheels races'},{k:'boxes',n:5,t:'Open 5 power-up boxes'},
   {k:'koth',n:20,t:'Hold the hill for 20 seconds'},{k:'rush',n:15,t:'Grab 15 coins in Coin Rush'},{k:'unfreeze',n:3,t:'Unfreeze 3 players in Freeze Tag'},
-  {k:'emotes',n:5,t:'Use 5 emotes'},{k:'lava',n:1,t:'Survive Floor is Lava'},{k:'top3',n:3,t:'Finish top 3 three times'},{k:'rounds',n:6,t:'Play 6 rounds'}];
+  {k:'emotes',n:5,t:'Use 5 emotes'},{k:'lava',n:1,t:'Survive Floor is Lava'},{k:'top3',n:3,t:'Finish top 3 three times'},{k:'rounds',n:6,t:'Play 6 rounds'},
+  {k:'boss',n:1,t:'Beat the boss'},{k:'duelw',n:2,t:'Win 2 duels'},{k:'ttrun',n:3,t:'Finish 3 Time Trial runs'},{k:'sticker',n:3,t:'Put 3 stickers in the lobby'},{k:'throw',n:5,t:'Throw 5 things while watching'}];
 const DAILY_COINS=75,DAILY_XP=100;
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 let daily=null;try{daily=JSON.parse(localStorage.getItem('ss-daily')||'null');}catch(e){}
-function dailyToday(){const k=todayKey();if(!daily||daily.d!==k){const r=rng(hashStr(k)),idx=DAILY.map((_,i)=>i).sort(()=>r()-.5).slice(0,3);daily={d:k,picks:idx,p:{},done:[]};saveDaily();}return daily;}
+function dailyToday(){const k=todayKey();if(!daily||daily.d!==k){const r=rng(hashStr(k)),idx=DAILY.map((_,i)=>i).filter(i=>i<14||launched2()).sort(()=>r()-.5).slice(0,3);daily={d:k,picks:idx,p:{},done:[]};saveDaily();}return daily;}
 function saveDaily(){try{localStorage.setItem('ss-daily',JSON.stringify(daily));}catch(e){}}
 function dayAdd(k,n){if(!launched()||!(n>0))return;const d=dailyToday();d.p[k]=(d.p[k]||0)+n;
   for(const i of d.picks){const c=DAILY[i];if(c.k===k&&!d.done.includes(i)&&d.p[k]>=c.n){d.done.push(i);coins+=DAILY_COINS;toast(tr('Daily challenge done: {t}! +{c} coins',{t:tr(c.t),c:DAILY_COINS}));sfx.cp();saveOutfits();setTimeout(()=>addXP(DAILY_XP),0);}}
@@ -2372,7 +2385,7 @@ function renderUpdatePanels(){
   const teaser=document.getElementById('teaser'),up=document.getElementById('upd');if(!teaser||!up)return;
   const on=launched();teaser.hidden=on;up.hidden=!on;document.getElementById('emotes').hidden=!(on&&inGame);
   if(!on){document.getElementById('teaseT').textContent=untilLaunch();return;}
-  {const pt=document.getElementById('petTab');if(pt)pt.hidden=!launched2();const trc=document.getElementById('trophyCard');if(trc){trc.hidden=!launched2();if(launched2())renderTrophies();}for(const id of ['teamCard','tourCard','tradeBtn']){const el=document.getElementById(id);if(el)el.hidden=!launched2();}if(launched2()){tourInit();renderTeams();renderTour();}
+  {const pt=document.getElementById('petTab');if(pt)pt.hidden=!launched2();const trc=document.getElementById('trophyCard');if(trc){trc.hidden=!launched2();if(launched2())renderTrophies();}for(const id of ['teamCard','tourCard','tradeBtn','stkBtn','seasonCard']){const el=document.getElementById(id);if(el)el.hidden=!launched2();}if(launched2()){tourInit();renderTeams();renderTour();renderSeason();}
     const gc=document.getElementById('galCard');if(gc){gc.hidden=!launched2();if(launched2()){galInit();renderGallery();}}const tc=document.getElementById('ttCard');if(tc){tc.hidden=!launched2();if(launched2()){ttInit();renderTTPanel();}}}
   {const t2=document.getElementById('teaser2');if(t2){t2.hidden=launched2();if(!t2.hidden)document.getElementById('tease2T').textContent=untilLaunch2();}}
   const need=xpNeed(xp.lv),b=badgeOf(xp.lv),nb=BADGES.slice().reverse().find(x=>x[0]>xp.lv);
@@ -2484,7 +2497,7 @@ function duelStart(opp,name,id,bot){me.duel={opp,name:String(name||'Player').sli
   toast(tr('FIGHT! First to land 3 punches wins!'));sfx.go();publish(true);}
 function duelEnd(msg){if(msg)toast(msg);me.duel=null;duelBot=null;publish(true);}
 function duelResult(won){if(!me.duel||me.duel.state!=='fight')return;me.duel.state=won?'won':'lost';
-  if(won){coins+=DUEL_COINS;tourWin();stats.duels=(stats.duels||0)+1;if(/rami/i.test(me.duel.name))stats.beatRami=(stats.beatRami||0)+1;checkTrophies();saveOutfits();renderWardrobe();addXP(30);lbWin();/* a duel win also counts on the weekly leaderboard */confetti(me.p.x+P.w/2,me.p.y);sfx.fin();toast(tr('You won the duel against {name}! +{c} coins and +1 win',{name:me.duel.name,c:DUEL_COINS}));}
+  if(won){coins+=DUEL_COINS;tourWin();dayAdd('duelw',1);stats.duels=(stats.duels||0)+1;if(/rami/i.test(me.duel.name))stats.beatRami=(stats.beatRami||0)+1;checkTrophies();saveOutfits();renderWardrobe();addXP(30);lbWin();/* a duel win also counts on the weekly leaderboard */confetti(me.p.x+P.w/2,me.p.y);sfx.fin();toast(tr('You won the duel against {name}! +{c} coins and +1 win',{name:me.duel.name,c:DUEL_COINS}));}
   else{sfx.die();toast(tr('{name} won the duel!',{name:me.duel.name}));}
   publish(true);const id=me.duel.id;setTimeout(()=>{if(me.duel&&me.duel.id===id)duelEnd();},2500);}
 function duelTakeHit(dir){const p=me.p;me.duel.hp--;p.vx=dir*12;p.vy=-8;p.ground=false;tone(180,90,.12,'square',.07);burst(p.x+P.w/2,p.y+P.h/2,'#ffffff',8,6,.3);if(me.duel.hp<=0)duelResult(false);}
@@ -2664,7 +2677,7 @@ function startTT(ci){const custom=typeof ci==='string'&&ci.startsWith('c:'),c=cu
 function exitTT(){tt=null;if(ttSaved){race=ttSaved.race;raceL=ttSaved.raceL;raceLc=ttSaved.raceLc;}ttSaved=null;me.racing=false;me.rid=0;}
 function ttTick(){if(!tt||!race||!race.tt)return;const el=hostNow()-race.start;
   if(phase()==='race'&&!tt.done&&me.p&&(!tt.rec.length||el-tt.rec[tt.rec.length-1][0]>=90))tt.rec.push([Math.round(el),Math.round(me.p.x*100)/100,Math.round(me.p.y*100)/100,me.p.face]);
-  if(!tt.done&&me.ft!=null){tt.done=true;stats.tts=(stats.tts||0)+1;checkTrophies();const t=me.ft,ci=tt.ci,b=ttBest[ci];race.end=hostNow();
+  if(!tt.done&&me.ft!=null){tt.done=true;stats.tts=(stats.tts||0)+1;checkTrophies();dayAdd('ttrun',1);const t=me.ft,ci=tt.ci,b=ttBest[ci];race.end=hostNow();
     if(!b||t<b.t){ttBest[ci]={t,g:tt.rec.slice(0,1500)};saveTT();toast(b?tr('New best time! {t}',{t:fmt(t/1000)}):tr('First time on this course: {t}',{t:fmt(t/1000)}));ttSubmit();}
     else toast(tr('Time {t} · your best is {b}',{t:fmt(t/1000),b:fmt(b.t/1000)}));
     setTimeout(()=>{if(tt&&tt.ci===ci&&inGame)startTT(ci);},4200);}}
@@ -2765,6 +2778,70 @@ function tradeScan(){if(!room||!inGame)return;const peers=inGamePeers(),now=Date
   if(myTrade&&now-myTrade.at>30000&&myTrade.st!=='done'){myTrade=null;tradeIn=null;closeTrade();publish(true);}
   if(tradeIn&&!peers.some(q=>q.peer===tradeIn.from&&q.presence.tr&&q.presence.tr.id===tradeIn.id)){tradeIn=null;if(!myTrade)closeTrade();}}
 setInterval(()=>{try{tradeScan();}catch(e){}},400);
+/* ================= Season Pass, night races, spectator throws, vote previews, lobby stickers ================= */
+const SEASON_TIERS=30,SEASON_XP=150;
+const seasonKey=()=>{const d=new Date();return 's'+d.getFullYear()+'-'+(d.getMonth()+1);};
+const seasonName=()=>tr('{m} Season',{m:new Date().toLocaleString(undefined,{month:'long'})});
+function seasonDaysLeft(){const d=new Date(),e=new Date(d.getFullYear(),d.getMonth()+1,1);return Math.max(1,Math.ceil((e-d)/864e5));}
+const SEASON_PETS={10:'penguin',20:'fox',30:'trex'};
+function seasonReward(t){if(SEASON_PETS[t])return {pet:SEASON_PETS[t]};return {coins:t%5===0?300:50+t*5};}
+let season={k:'',xp:0,got:0};try{season=Object.assign(season,JSON.parse(localStorage.getItem('ss-season')||'{}'));}catch(e){}
+function seasonNow(){const k=seasonKey();if(season.k!==k){season={k,xp:0,got:0};saveSeason();}return season;}
+function saveSeason(){try{localStorage.setItem('ss-season',JSON.stringify(season));}catch(e){}}
+const seasonTier=()=>Math.min(SEASON_TIERS,Math.floor(seasonNow().xp/SEASON_XP));
+function seasonAdd(n){if(!launched2()||!(n>0))return;const s=seasonNow();s.xp+=Math.round(n);
+  while(s.got<seasonTier()){s.got++;const r=seasonReward(s.got);
+    if(r.pet){unlocked[r.pet]=unlocked[r.pet]||{at:Date.now(),how:'Season Pass level '+s.got};toast(tr('🎟️ Season level {n}! New pet: {item}',{n:s.got,item:itemLabel('pet',r.pet)}));renderWardrobe();}
+    else{coins+=r.coins;toast(tr('🎟️ Season level {n}! +{c} coins',{n:s.got,c:r.coins}));}sfx.cp();}
+  saveSeason();saveOutfits();renderSeason();}
+function renderSeason(){const box=document.getElementById('seasonGrid'),t=document.getElementById('seasonTxt');if(!box||!t)return;const s=seasonNow(),tier=seasonTier();
+  t.textContent=seasonName()+' · '+tr('Level {n} / {m}',{n:tier,m:SEASON_TIERS})+' · '+(tier>=SEASON_TIERS?tr('Complete!'):tr('{x} / {y} XP to next',{x:s.xp-tier*SEASON_XP,y:SEASON_XP}))+' · '+tr('{d} days left',{d:seasonDaysLeft()});
+  const bar=document.getElementById('seasonBar');if(bar)bar.style.width=Math.min(100,s.xp/(SEASON_TIERS*SEASON_XP)*100)+'%';
+  box.textContent='';for(let i=1;i<=SEASON_TIERS;i++){const r=seasonReward(i),c=document.createElement('div');c.className='spc'+(i<=s.got?' got':'')+(r.pet?' big':'');
+    const n=document.createElement('b');n.textContent=i;const v=document.createElement('span');v.textContent=r.pet?itemOf('pet',r.pet).icon:'🪙'+r.coins;c.append(n,v);c.title=r.pet?itemLabel('pet',r.pet):r.coins+' coins';box.appendChild(c);}}
+// night races: darkness with a light around every racer
+let nightC=null;
+function drawNight(){if(!L||L.wx!=='night'||curLv!=='race')return;if(!nightC)nightC=document.createElement('canvas');const w=Math.ceil(VW/2),h=Math.ceil(VH/2);if(nightC.width!==w||nightC.height!==h){nightC.width=w;nightC.height=h;}
+  const n=nightC.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,w,h);n.fillStyle='rgba(6,8,28,.9)';n.fillRect(0,0,w,h);n.globalCompositeOperation='destination-out';
+  const light=(x,y,r)=>{const [sx,sy]=W2S(x,y),X=sx/2,Y=sy/2,R=r*TS/2;if(X<-R||X>w+R||Y<-R||Y>h+R)return;const g=n.createRadialGradient(X,Y,R*.25,X,Y,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.fillRect(X-R,Y-R,R*2,R*2);};
+  for(const r of racersList()){if(r.dead)continue;const glow=r.look&&(r.look.glow||/neon|glow/.test(String(r.look.skin||'')));light(r.x+P.w/2,r.y+P.h/2,r.me?4.6:glow?4.2:2.8);}
+  if(Number.isFinite(L.finishX))light(L.finishX+.5,L.finishY-1,3.5);if(L.boxes)for(const b of L.boxes)light(b.x,b.y,1.3);
+  ctx.drawImage(nightC,0,0,VW,VH);}
+// spectators throw confetti, tomatoes and flowers at racers
+const THROWS={party:{icon:'🎉',color:'#ffc93c'},tomato:{icon:'🍅',color:'#ff4b4b'},flower:{icon:'🌸',color:'#ff9be0'}};
+let myThrow=null,throwN=0,throwFx=[],throwSeen=new Map(),throwCd=0;
+function canThrow(){if(!launched2()||!inGame||!race||curLv!=='race'||phase()!=='race'||tt)return false;return !me.racing||me.ft!=null||(me.p&&me.p.fin)||(ELIM(race.mode)&&me.p&&me.p.dead);}
+function throwAt(k){if(!canThrow()||Date.now()<throwCd)return;const cx=cam.x+VW/TS/2,cy=cam.y+VH/TS/2;let best=null,bd=1e9;
+  for(const r of racersList()){if(r.me||r.dead)continue;const d=Math.abs(r.x-cx)+Math.abs(r.y-cy);if(d<bd){bd=d;best=r;}}
+  if(!best){toast(tr('Nobody to throw at right now.'));return;}throwCd=Date.now()+600;myThrow={n:++throwN,k,to:best.id};addThrow(k,best.id);dayAdd('throw',1);publish(true);}
+function addThrow(k,to){if(!THROWS[k])return;throwFx.push({k,to,t0:performance.now(),x0:VW*(.2+Math.random()*.6),hit:false});if(throwFx.length>30)throwFx.shift();}
+function throwScan(){if(!room||!inGame)return;for(const q of inGamePeers()){const t=q.presence.th;if(!t||typeof t!=='object'||!Number.isFinite(t.n))continue;const seen=throwSeen.get(q.peer);
+  throwSeen.set(q.peer,t.n);if(seen==null||seen===t.n)continue;addThrow(String(t.k),t.to===myPeer?myId():String(t.to));}}
+function drawThrows(){if(!throwFx.length)return;const now=performance.now(),list=racersList();
+  throwFx=throwFx.filter(f=>{const r=list.find(q=>q.id===f.to)||(f.to===myId()?list.find(q=>q.me):null);if(!r)return false;const th=THROWS[f.k],p=(now-f.t0)/700;
+    const [ex,ey]=W2S(r.x+P.w/2,r.y+P.h*.3);ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+    if(p<1){const x=f.x0+(ex-f.x0)*p,y=-30+(ey+30)*p-Math.sin(p*Math.PI)*VH*.18;ctx.font=`${Math.round(TS*.6)}px system-ui`;ctx.translate(x,y);ctx.rotate(p*8);ctx.fillText(th.icon,0,0);ctx.restore();return true;}
+    if(!f.hit){f.hit=true;burst(r.x+P.w/2,r.y+P.h*.3,th.color,16,7,.7);if(r.me)tone(300,600,.08,'triangle',.04);}
+    const a=1-(p-1)/1.6;if(a<=0){ctx.restore();return false;}ctx.globalAlpha=a;ctx.font=`${Math.round(TS*(f.k==='tomato'?.8:.55))}px system-ui`;ctx.fillText(f.k==='tomato'?'💥':th.icon,ex,ey);ctx.restore();return true;});}
+// vote previews: a picture and one line about each game
+const MODE_INFO={race:['🏁','Run to the flag first'],wheels:['🛞','Race on wheels, super fast'],relay:['🏃','Team relay: tag your partner'],tag:['🏷️','Tag, you are it!'],koth:['⛰️','Hold the hill the longest'],
+  lava:['🌋','Do not touch the lava'],rush:['🪙','Grab the most coins'],freeze:['🧊','Freeze tag: unfreeze friends'],boss:['👹','Team up against the boss'],custom:['🛠️','A level a player built']};
+// lobby stickers: decorate your spot, everyone sees them
+const STICKERS=['⭐','❤️','🌈','🔥','🌸','🍕','👑','💎','🎈','🌵','🍄','🐸','⚽','🎮','🏆','😎'];
+let mySticks=[];try{mySticks=(JSON.parse(localStorage.getItem('ss-stk')||'[]')||[]).filter(s=>Array.isArray(s)&&STICKERS.includes(s[0])).slice(0,6);}catch(e){}
+const saveSticks=()=>{try{localStorage.setItem('ss-stk',JSON.stringify(mySticks));}catch(e){}};
+function openStickers(){if(!launched2()||!inGame)return;if(curLv!=='lobby'||!me.p){toast(tr('Stickers go in the lobby. Come back between rounds!'));return;}
+  const box=document.getElementById('tradeBox');box.hidden=false;box.textContent='';const h=document.createElement('b');h.textContent=tr('Pick a sticker to put where you stand ({n}/6)',{n:mySticks.length});box.appendChild(h);
+  const list=document.createElement('div');list.className='tlist stk';for(const s of STICKERS){const b=document.createElement('button');b.type='button';b.className='buy';b.textContent=s;
+    b.onclick=()=>{mySticks.push([s,Math.round((me.p.x+P.w/2)*10)/10,Math.round((me.p.y+P.h-.35)*10)/10]);if(mySticks.length>6)mySticks.shift();saveSticks();dayAdd('sticker',1);closeTrade();publish(true);sfx.cp();};list.appendChild(b);}
+  box.appendChild(list);const row=document.createElement('div');row.className='trow';
+  for(const [label,fn] of [[tr('Clear mine'),()=>{mySticks=[];saveSticks();closeTrade();publish(true);}],[tr('Close'),closeTrade]]){const b=document.createElement('button');b.type='button';b.className='buy';b.textContent=label;b.onclick=fn;row.appendChild(b);}
+  box.appendChild(row);}
+function drawStickers(){if(!launched2()||curLv!=='lobby')return;const sets=[mySticks];if(room)for(const q of inGamePeers()){const s=q.presence.sk;if(Array.isArray(s))sets.push(s.slice(0,6));}
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.round(TS*.7)}px system-ui`;
+  for(const set of sets)for(const s of set){if(!Array.isArray(s)||!STICKERS.includes(s[0])||!Number.isFinite(s[1])||!Number.isFinite(s[2]))continue;const [sx,sy]=W2S(s[1],s[2]);if(sx<-TS||sx>VW+TS)continue;ctx.fillText(s[0],sx,sy);}
+  ctx.restore();}
+setInterval(()=>{try{throwScan();const tb=document.getElementById('throwBar');if(tb){const show=canThrow();if(tb.hidden===show)tb.hidden=!show;}}catch(e){}},150);
 /* ---- glue between the midnight update and the game loop ---- */
 function syncModeState(r,rr){const ids=a=>Array.isArray(a)?a.filter(s=>typeof s==='string').slice(0,MAXR).map(s=>s.slice(0,48)):null,
   ent=a=>{const o={};if(Array.isArray(a))for(const e of a.slice(0,12))if(Array.isArray(e)&&typeof e[0]==='string'&&Number.isFinite(+e[1]))o[e[0].slice(0,48)]=+e[1];return o;};
@@ -2879,9 +2956,10 @@ function tallyVotes(){const v=Object.create(null);for(const k of voteKinds())v[k
 let voteKey='';
 function renderVote(ph){const el=document.getElementById('vote');const show=inGame&&ph==='lobby'&&race&&race.mode!=='sd';el.hidden=!show;if(!show)return;
   const ks=voteKinds(),v=tallyVotes(),box=document.getElementById('voteBtns'),key=ks.join(',');
-  if(key!==voteKey){voteKey=key;box.textContent='';for(const k of ks){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.onclick=()=>castVote(k);box.appendChild(b);}}
+  if(key!==voteKey){voteKey=key;box.textContent='';for(const k of ks){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.onclick=()=>castVote(k);if(launched2()){b.className='vprev';const ic=document.createElement('span');ic.className='vi';ic.textContent=(MODE_INFO[k]||MODE_INFO.race)[0];
+      const t=document.createElement('span');t.className='vt';const d=document.createElement('small');d.textContent=tr((MODE_INFO[k]||MODE_INFO.race)[1]);b.append(ic,t,d);}box.appendChild(b);}}
   for(const b of box.children){const k=b.dataset.k,label=k==='custom'?tr('{name}’s level',{name:(sharedLevels()[0]||{}).name||'?'}):tr(MODES[k].name),t=label+' ('+(v[k]||0)+')';
-    if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',String(myVote===k));}}
+    const tgt=b.querySelector('.vt')||b;if(tgt.textContent!==t)tgt.textContent=t;b.setAttribute('aria-pressed',String(myVote===k));}}
 function hostVote(now){
   if(race.mode==='sd'||race.voted||now<race.start-COUNT-300)return;race.voted=true;
   const v=tallyVotes(),ks=Object.keys(v),top=Math.max(0,...ks.map(k=>v[k])),wins=ks.filter(k=>v[k]===top),win=top>0&&wins.length===1?wins[0]:null,cur=modeKey(race);
@@ -2896,11 +2974,13 @@ function hostVote(now){
   document.getElementById('edOpen').onclick=openEditor;
   document.getElementById('teamGo').onclick=()=>{const v=document.getElementById('teamIn').value;if(cleanTag(v)){setTeam(v);document.getElementById('teamIn').value='';}};
   document.getElementById('teamLeave').onclick=()=>setTeam('');
+  for(const b of document.querySelectorAll('#throwBar button'))b.onclick=()=>throwAt(b.dataset.k);
   document.getElementById('ttGo').onclick=()=>startTT(+document.getElementById('ttSel').value||0);document.getElementById('ttSel').onchange=renderTTPanel;document.getElementById('edClose').onclick=()=>{document.getElementById('editor').hidden=true;};
   document.getElementById('edSave').onclick=()=>edSave(null);document.getElementById('edShare').onclick=()=>edSave(!myShare);document.getElementById('edClear').onclick=()=>{edT=edNew();edDraw();};
   const wrap=document.querySelector('.edwrap');document.getElementById('edL').onclick=()=>wrap.scrollBy({left:-360,behavior:'smooth'});document.getElementById('edR').onclick=()=>wrap.scrollBy({left:360,behavior:'smooth'});
   const em=document.getElementById('emotes');EMOTES.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.title='Emote ('+Object.keys(EMOTE_KEYS)[i].slice(3)+')';b.setAttribute('aria-label','Emote '+(i+1));b.onclick=()=>emote(i);em.appendChild(b);});
   {const tb=document.createElement('button');tb.type='button';tb.id='tradeBtn';tb.textContent='🔄';tb.title='Trade (V)';tb.setAttribute('aria-label','Trade');tb.onclick=openTrade;tb.hidden=!launched2();em.appendChild(tb);}
+  {const sb=document.createElement('button');sb.type='button';sb.id='stkBtn';sb.textContent='🎨';sb.title='Lobby stickers';sb.setAttribute('aria-label','Lobby stickers');sb.onclick=openStickers;sb.hidden=!launched2();em.appendChild(sb);}
   {const cb=document.createElement('button');cb.type='button';cb.textContent='💬';cb.title='Chat (Enter)';cb.setAttribute('aria-label','Chat');cb.onclick=openChat;em.appendChild(cb);}
   document.getElementById('chatbar').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('chatIn');if(sendChat(i.value))i.value='';closeChat();});
   document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeChat();}});

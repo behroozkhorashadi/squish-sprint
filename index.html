@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796089767"></script>
-<script src="net.js?v=1796089767"></script>
+<script src="firebase-config.js?v=1796096091"></script>
+<script src="net.js?v=1796096091"></script>
 </head>
 <body>
 
@@ -1345,16 +1345,30 @@ function enchOf(it,lv){if(it.ench)return {list:it.ench,mult:1+.5*(lv-1)};
 const SLOWMO_PRICE=10000,SLOW_RATE=.35;
 function buySlowmo(it){if(unlocked['slowmo:'+it.id]||coins<SLOWMO_PRICE||!hasItem(it))return;coins-=SLOWMO_PRICE;unlocked['slowmo:'+it.id]={at:Date.now(),how:'Slow-Mo upgrade, bought for 10,000 coins'};
   saveOutfits();sfx.fin();toast(tr('Slow-Mo unlocked for {name}!',{name:tr(it.name)}));renderWardrobe();}
-const hasSlowmo=()=>!!unlocked['slowmo:'+wornLook().skin];
-function dangerAhead(){ // simulate my blob about 0.4 s ahead with the keys I am pressing: do I get squished?
-  const p=me.p,q=Object.assign({},p),inp=input(),t0=L.tt,el0=hostNow()-race.start-(me.slowOff||0)*1000;let hit=false;
-  try{for(let k=1;k<=24&&!hit;k++){L.tt=t0+k*DT;step(q,inp,L,DT,null);if(q.dead)hit=true;
-      else if(race.mode==='lava'&&(q.y+P.h>lavaY(el0+k*DT*1000+(me.slowOff||0)*1000)+.15||ballHit(q,el0+k*DT*1000)))hit=true;}}finally{L.tt=t0;}
+const hasSlowmo=()=>true; // Slow-Mo is free for everyone on every skin
+// Anyone who bought Slow-Mo before it became free gets their coins back, once.
+try{if(!localStorage.getItem('ss-slowrefund')){let n=0;for(const k in unlocked)if(k.startsWith('slowmo:')&&/bought/.test(unlocked[k].how||''))n++;
+  if(n){coins+=n*SLOWMO_PRICE;saveOutfits();setTimeout(()=>toast(tr('Slow-Mo is free now! You got {c} coins back.',{c:(n*SLOWMO_PRICE).toLocaleString()})),2500);}
+  localStorage.setItem('ss-slowrefund','1');}}catch(e){}
+// Slow-Mo danger check: play my blob forward in a copy of the world. Returns the step I would die on (0 = safe).
+function simDie(inp,steps){const p=me.p,q=Object.assign({},p),t0=L.tt,el0=hostNow()-race.start-(me.slowOff||0)*1000;let hit=0;
+  try{for(let k=1;k<=steps;k++){L.tt=t0+k*DT;step(q,inp,L,DT,null);
+      if(q.dead||q.y+P.h>L.H+.2){hit=k;break;} // squished, or fallen out the bottom of a pit
+      if(race.mode==='lava'&&(q.y+P.h>lavaY(el0+k*DT*1000)+.15||ballHit(q,el0+k*DT*1000))){hit=k;break;}
+      if(q.fin)break;}}finally{L.tt=t0;}
   return hit;}
+// Danger = with the keys I am holding I die in the next 0.6 s, BUT some other move would still save me
+// (so it never slows down when nothing can help, and never when I am fine).
+function dangerAhead(){const p=me.p;if(p.slip>0)return false;const inp=input(),hit=simDie(inp,36);if(!hit)return false;
+  const flip={l:inp.r,r:inp.l};
+  const alts=[{l:0,r:0,j:0,d:0},{...inp,j:1},{...inp,d:1},{...inp,j:1,d:1},{...flip,j:0,d:0},{...flip,j:1,d:0},{...flip,j:0,d:1},{l:0,r:0,j:1,d:0}];
+  return alts.some(a=>!simDie(a,36));}
 function slowGate(dt){const p=me.p;
   if(!(me.slowT>0)){me.slowCd=(me.slowCd||0)-dt;
-    if(me.slowCd<=0&&hasSlowmo()&&curLv==='race'&&phase()==='race'&&!p.dead&&!p.fin&&dangerAhead()){me.slowT=1.1;me.slowCd=6;me.slowAcc=0;tone(600,150,.5,'sine',.06);toast(tr('⏱ Slow-Mo!'));}}
-  if(me.slowT>0){me.slowT-=dt;me.slowOff=(me.slowOff||0)+dt*(1-SLOW_RATE);me.slowAcc=(me.slowAcc||0)+SLOW_RATE;if(me.slowAcc<1)return true;me.slowAcc-=1;}
+    if(me.slowCd<=0&&hasSlowmo()&&curLv==='race'&&phase()==='race'&&!p.dead&&!p.fin&&dangerAhead()){me.slowT=1.1;me.slowCd=2.5;me.slowAcc=0;me.slowExt=0;tone(600,150,.5,'sine',.06);toast(tr('⏱ Slow-Mo!'));}}
+  if(me.slowT>0){me.slowT-=dt;
+    if(me.slowT<.15&&!me.slowExt&&!p.dead&&dangerAhead()){me.slowT+=.6;me.slowExt=1;} // still in trouble: a little more time, once
+    me.slowOff=(me.slowOff||0)+dt*(1-SLOW_RATE);me.slowAcc=(me.slowAcc||0)+SLOW_RATE;if(me.slowAcc<1)return true;me.slowAcc-=1;}
   return false;}
 function upgrade(slot,it){const lv=lvOf(it.id);if(!upgradable(it)||lv>=MAXLV)return;const cost=upCost(it,lv+1);if(coins<cost)return;
   coins-=cost;levels[it.id]=lv+1;saveOutfits();sfx.cp();toast(tr('Upgraded to level {n}!',{n:lv+1}));if(me.p)me.p.mods=myMods();publish(true);renderWardrobe();}
@@ -1728,7 +1742,7 @@ function renderWardrobe(){
     if(lv<MAXLV){const cost=upCost(it,lv+1);upBtn.hidden=false;upBtn.disabled=coins<cost;upBtn.textContent=tr('Upgrade to level {n} for {c}',{n:lv+1,c:cost});upBtn.onclick=()=>upgrade(wardTab,it);}
     else lvEl.textContent+=' · '+tr('Max level');}
   {const row=document.getElementById('slowRow'),sl=document.getElementById('iSlow'),sb=document.getElementById('iSlowBuy');row.hidden=!(wardTab==='skin'&&hasItem(it));
-    if(!row.hidden){const own=!!unlocked['slowmo:'+it.id];sl.textContent=own?tr('⏱ Slow-Mo: when you are about to get squished, time slows down. Owned!'):tr('⏱ Slow-Mo upgrade: time slows down right before you get squished.');
+    if(!row.hidden){const own=true;sl.textContent=own?tr('⏱ Slow-Mo: when you are about to get squished, time slows down. Free for everyone!'):tr('⏱ Slow-Mo upgrade: time slows down right before you get squished.');
       sb.hidden=own;sb.disabled=coins<SLOWMO_PRICE;sb.textContent=tr('Buy for {c}',{c:SLOWMO_PRICE.toLocaleString()});sb.onclick=()=>buySlowmo(it);}}
   const mb=buffList(myMods());document.getElementById('buffs').textContent=mb.length?tr('Active buffs:')+' '+mb.join(' · '):tr('No active buffs. Buy enchanted gear in the shop.');
   try{renderColorShop();}catch(e){}
@@ -2354,7 +2368,7 @@ function drawUpdateWorld(){scanChat();{const tp=document.getElementById('tp'),wa
     if(fb.warn){ctx.fillStyle='rgba(255,214,90,.85)';for(let k=0;k<3;k++){const ph=(tNow*4+k/3)%1;ctx.beginPath();ctx.arc(bx+(k-1)*TS*.25,by-ph*TS*.5,TS*.12*(1-ph)+2,0,7);ctx.fill();}continue;}
     const gr=ctx.createRadialGradient(bx,by,2,bx,by,TS*.5);gr.addColorStop(0,'#fff3b0');gr.addColorStop(.45,'#ffb627');gr.addColorStop(1,'rgba(255,90,31,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(bx,by,TS*.5,0,7);ctx.fill();
     ctx.fillStyle='#ff5a1f';ctx.strokeStyle='#26203f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx,by,TS*.3,0,7);ctx.fill();ctx.stroke();}
-  if(L.arena==='lava'){const ly=lavaY(el),[,sy]=W2S(0,ly);if(sy<VH){ctx.fillStyle='#ff5a1f';ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=VW+20;x+=20)ctx.lineTo(x,sy+Math.sin(x*.05+tNow*4)*5);ctx.lineTo(VW,VH);ctx.closePath();ctx.fill();
+  if(L.arena==='lava'){const ly=lavaY(el-(me.slowOff||0)*1000),[,sy]=W2S(0,ly);if(sy<VH){ctx.fillStyle='#ff5a1f';ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=VW+20;x+=20)ctx.lineTo(x,sy+Math.sin(x*.05+tNow*4)*5);ctx.lineTo(VW,VH);ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(255,214,90,.6)';for(let x=0;x<VW;x+=37){const b=(tNow*1.3+x*.013)%1;ctx.beginPath();ctx.arc(x+10,sy+10+b*30,4*(1-b)+1,0,7);ctx.fill();}
     ctx.fillStyle='rgba(180,30,0,.45)';ctx.fillRect(0,sy+30,VW,VH);}}
 }
@@ -2867,7 +2881,7 @@ function afterMyStep(dt,ev){const p=me.p;if(!race||curLv!=='race'||phase()!=='ra
   if(L.boxes&&!p.dead){const i=boxGrab(p,myBoxTaken,now);if(i!=null){const pw=randPower(false);myPower={...pw,at:now};dayAdd('boxes',1);tone(500,1200,.18,'square',.05);
     if(pw.k==='banana')setTimeout(()=>{if(me.p&&L)dropBanana(me.p);publish(true);},300);else givePower(p,pw);}}
   if(race.mode==='race'&&!p.dead&&!(p.slip>0)&&bananaHit(p,otherBananas())){p.slip=.9;p.vx*=.2;tone(700,200,.25,'sine',.06);toast(tr('Slipped on a banana!'));}
-  if(race.mode==='lava'&&!p.dead&&p.y+P.h>lavaY(el)+.15)kill(p,ev,1);
+  if(race.mode==='lava'&&!p.dead&&p.y+P.h>lavaY(el-(me.slowOff||0)*1000)+.15)kill(p,ev,1);
   if(race.mode==='lava'&&ballHit(p,el-(me.slowOff||0)*1000)){kill(p,ev);toast(tr('Hit by a fireball!'));}
   if(BUMP_MODES(race.mode)&&!p.dead){const others=racersList().filter(r=>!r.me).map(r=>({x:r.x,y:r.y,dash:r.dash,dead:r.dead,face:r.face}));
     if(bumpFrom(p,others)){tone(200,90,.15,'square',.06);if(race.mode==='rush'&&((race.cs||{})[myId()]||0)>0){myLost++;publish(true);toast(tr('Bumped! You dropped coins!'));}}}

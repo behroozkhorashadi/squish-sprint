@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796186949"></script>
-<script src="net.js?v=1796186949"></script>
+<script src="firebase-config.js?v=1796187810"></script>
+<script src="net.js?v=1796187810"></script>
 </head>
 <body>
 
@@ -1368,12 +1368,12 @@ function enchOf(it,lv){if(it.ench)return {list:it.ench,mult:1+.5*(lv-1)};
   if(lv>=2&&upgradable(it))return {list:lv>=5?['swift1','spring1','long']:lv>=3?['swift1','spring1']:['swift1'],mult:lv>5?1+.25*(lv-5):1};return {list:[],mult:1};}
 // Slow-Mo: a skin upgrade. When you are about to die, time slows down for you for about a second.
 const SLOWMO_PRICE=10000,SLOW_RATE=.35;
-function buySlowmo(it){if(unlocked['slowmo:'+it.id]||coins<SLOWMO_PRICE||!hasItem(it))return;coins-=SLOWMO_PRICE;unlocked['slowmo:'+it.id]={at:Date.now(),how:'Slow-Mo upgrade, bought for 10,000 coins'};
-  saveOutfits();sfx.fin();toast(tr('Slow-Mo unlocked for {name}!',{name:tr(it.name)}));renderWardrobe();}
-const hasSlowmo=()=>true; // Slow-Mo is free for everyone on every skin
+function buySlowmo(it){if(unlocked.slowmoAll||coins<SLOWMO_PRICE)return;coins-=SLOWMO_PRICE;unlocked.slowmoAll={at:Date.now(),how:'Slow-Mo, bought for 10,000 coins (works on every skin)'};
+  saveOutfits();sfx.fin();toast(tr('⏱ Slow-Mo unlocked! It works on every skin.'));renderWardrobe();}
+const hasSlowmo=()=>!!unlocked.slowmoAll; // Slow-Mo costs 10,000 coins, bought once, works on every skin
 // Anyone who bought Slow-Mo before it became free gets their coins back, once.
 try{if(!localStorage.getItem('ss-slowrefund')){let n=0;for(const k in unlocked)if(k.startsWith('slowmo:')&&/bought/.test(unlocked[k].how||''))n++;
-  if(n){coins+=n*SLOWMO_PRICE;saveOutfits();setTimeout(()=>toast(tr('Slow-Mo is free now! You got {c} coins back.',{c:(n*SLOWMO_PRICE).toLocaleString()})),2500);}
+  if(n){coins+=n*SLOWMO_PRICE;saveOutfits();setTimeout(()=>toast(tr('You got {c} coins back for your old Slow-Mo.',{c:(n*SLOWMO_PRICE).toLocaleString()})),2500);}
   localStorage.setItem('ss-slowrefund','1');}}catch(e){}
 // Slow-Mo danger check: play my blob forward in a copy of the world. Returns the step I would die on (0 = safe).
 function simDie(inp,steps){return simSeq(()=>inp,steps);}
@@ -1779,8 +1779,8 @@ function renderWardrobe(){
   if(upgradable(it)){lvEl.textContent=tr('Level {n}',{n:lv})+' '+(lv<=6?'★'.repeat(lv):'★×'+lv);
     if(lv<MAXLV){const cost=upCost(it,lv+1);upBtn.hidden=false;upBtn.disabled=coins<cost;upBtn.textContent=tr('Upgrade to level {n} for {c}',{n:lv+1,c:cost});upBtn.onclick=()=>upgrade(wardTab,it);}
     else lvEl.textContent+=' · '+tr('Max level');}
-  {const row=document.getElementById('slowRow'),sl=document.getElementById('iSlow'),sb=document.getElementById('iSlowBuy');row.hidden=!(wardTab==='skin'&&hasItem(it));
-    if(!row.hidden){const own=true;sl.textContent=own?tr('⏱ Slow-Mo: when you are about to get squished, time slows down. Free for everyone!'):tr('⏱ Slow-Mo upgrade: time slows down right before you get squished.');
+  {const row=document.getElementById('slowRow'),sl=document.getElementById('iSlow'),sb=document.getElementById('iSlowBuy');row.hidden=wardTab!=='skin';
+    if(!row.hidden){const own=hasSlowmo();sl.textContent=own?tr('⏱ You have Slow-Mo! Time slows down right before you get squished, on every skin.'):tr('⏱ Slow-Mo: time slows down right before you get squished. Buy it once, works on every skin.');
       sb.hidden=own;sb.disabled=coins<SLOWMO_PRICE;sb.textContent=tr('Buy for {c}',{c:SLOWMO_PRICE.toLocaleString()});sb.onclick=()=>buySlowmo(it);}}
   const mb=buffList(myMods());document.getElementById('buffs').textContent=mb.length?tr('Active buffs:')+' '+mb.join(' · '):tr('No active buffs. Buy enchanted gear in the shop.');
   try{renderColorShop();}catch(e){}
@@ -2466,7 +2466,7 @@ function pgInit(){const card=document.querySelector('#menu .card');if(!card||gid
 const NEWS_V=launched3()?'v67':'v66';
 const NEWS=['👹 Boss Battle rounds','🐶 Pets that walk next to you','⏱ Time Trials against your own ghost','🏅 Trophy cabinet','🌧️ Weather and 🌙 night races','🗺️ Level gallery','👥 Teams and 🏆 the Saturday duel tournament','🔄 Trading with other players',
   '🎟️ Season Pass with pets you cannot buy','🚀 Rocket and 👻 Ghost power-ups','🍅 Throw things while you watch','🎨 Lobby stickers','🔒 Private rooms and 👋 a friend list','⭐ A secret star hidden in every world',
-  '🎵 Music for every world','📸 Photo finishes in close races','🔥 Better power-ups when you are behind','🏆 Champion, Legend and Mythic skins for big winners','🎓 A tutorial for new players','⏱ Slow-Mo is free for everyone'];
+  '🎵 Music for every world','📸 Photo finishes in close races','🔥 Better power-ups when you are behind','🏆 Champion, Legend and Mythic skins for big winners','🎓 A tutorial for new players','⏱ Slow-Mo: buy it once for 10,000 coins, works on every skin'];
 function newsShow(){const box=gid('tradeBox');if(!box)return;box.textContent='';box.setAttribute('aria-label',tr("What's new"));
   box.appendChild(mk('b',null,tr("✨ What's new in Squish Sprint!")));const ul=mk('div','newslist');for(const n of (launched3()?NEWS3:NEWS))ul.appendChild(mk('div',null,tr(n)));box.appendChild(ul);
   const row=mk('div','trow'),ok=mk('button','buy',tr("Let's go!"));ok.type='button';ok.onclick=()=>{box.hidden=true;};row.appendChild(ok);box.appendChild(row);box.hidden=false;}

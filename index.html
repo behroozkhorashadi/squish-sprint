@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796167854"></script>
-<script src="net.js?v=1796167854"></script>
+<script src="firebase-config.js?v=1796170957"></script>
+<script src="net.js?v=1796170957"></script>
 </head>
 <body>
 
@@ -257,7 +257,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 var PREVIEW_EARLY=false;try{PREVIEW_EARLY=/[#&]preview\b/.test(location.hash);}catch(e){}
 /* ================= physics, levels, bots ================= */
 // tiles: ground, spike, bounce pad, checkpoint, finish, floating block, one-way cloud, speed pad, ceiling spike
-const T={E:0,S:1,K:2,B:3,C:4,F:5,BL:6,CL:7,SP:8,KD:9,PO:10,DR:11,LP:12,CR:13,CV:14,CW:15,GT:16,SW:17};
+const T={E:0,S:1,K:2,B:3,C:4,F:5,BL:6,CL:7,SP:8,KD:9,PO:10,DR:11,LP:12,CR:13,CV:14,CW:15,GT:16,SW:17,MP:18};
 let secretOpen=false; // the local player typed the door code this race
 const P={grav:64,jumpV:21,run:9.5,boostRun:15,accel:80,airAccel:52,fric:70,maxFall:26,bounceV:32,wallSlide:4,wjVx:10,wjVy:19,coyote:.09,jbuf:.12,w:.72,h:.84,cut:2.3,dashV:22,dashT:.16,dashCd:.45};
 const DT=1/60, EPS=1e-4, RACE_MAX=120000, GRACE=12000, COUNT=4500, RESULTS=5000, MAXR=10; // MAXR: racers per game (players + bots)
@@ -2126,7 +2126,7 @@ function lbWin(){if(!launched()||PREVIEW)return;const k=weekKey();if(myWeek.k!==
   if(lbDb&&myUserId)lbDb.collection('lb').doc(myUserId).set({n:myName||'Player',c:myColor,w:myAll,k:'all',t:myTeam||''}).catch(()=>{});renderUpdatePanels();}
 
 /* ---- custom levels (level editor) ---- */
-const ED_W=120,ED_H=22,ED_CH={[T.E]:'.',[T.S]:'#',[T.BL]:'b',[T.CL]:'c',[T.K]:'^',[T.B]:'o',[T.SP]:'>',[T.C]:'|',[T.F]:'F',[T.KD]:'v'};
+const ED_W=120,ED_H=22,ED_CH={[T.E]:'.',[T.S]:'#',[T.BL]:'b',[T.CL]:'c',[T.K]:'^',[T.B]:'o',[T.SP]:'>',[T.C]:'|',[T.F]:'F',[T.KD]:'v',[T.CR]:'r',[T.CV]:')',[T.CW]:'(',[T.GT]:'g',[T.SW]:'s',[T.MP]:'='};
 const ED_INV=Object.fromEntries(Object.entries(ED_CH).map(([k,v])=>[v,+k]));
 function encodeLevel(t){let s='',run=0,prev=null;for(let i=0;i<t.length;i++){const c=ED_CH[t[i]]||'.';if(c===prev)run++;else{if(prev)s+=run+prev;prev=c;run=1;}}if(prev)s+=run+prev;return s;}
 function decodeLevel(s){const t=new Uint8Array(ED_W*ED_H);if(typeof s!=='string')return null;let i=0;const re=/(\d+)([^\d])/g;let m;
@@ -2141,7 +2141,7 @@ function buildCustom(lv,seed){
   if(fx<0){fx=W-8;const gy=top(fx)??15;for(let y=0;y<gy;y++)t[y*W+fx]=T.F;}
   const cps=[{x:3,y:top(3)??15}];
   for(let x=6;x<fx;x++){let has=false;for(let y=0;y<H;y++)if(t[y*W+x]===T.C)has=true;if(has){const gy=top(x);if(gy!=null)cps.push({x,y:gy});}}
-  return {W,H,t,cps,saws:[],signs:[],finishX:fx,finishY:top(fx+1)??15,seed,theme:THEMES[(seed>>>3)%THEMES.length],tt:0,custom:true};
+  return Object.assign({W,H,t,cps,saws:[],signs:[],finishX:fx,finishY:top(fx+1)??15,seed,theme:THEMES[(seed>>>3)%THEMES.length],tt:0,custom:true},customExtras(t,W,H));
 }
 function sharedLevels(){const out=[];if(myShare&&myLevel&&myUserId)out.push({uid:myUserId,name:myName||'You'});
   for(const p of inGamePeers()){const c=p.presence.cl;if(typeof c==='string'&&c.length<64&&p.by===c)out.push({uid:c,name:String(p.presence.n||'Player').slice(0,14)});}
@@ -2845,20 +2845,40 @@ function launchCheck(){if(launchSeen||!launched())return;launchSeen=true;lbInit(
 setInterval(()=>{if((!launched()||!launched2())&&!menu.hidden)renderUpdatePanels();launchCheck();},1000);
 
 /* ---- level editor ---- */
-const ED_TOOLS=[['#','Ground',T.S],['b','Block',T.BL],['c','Cloud',T.CL],['^','Spikes',T.K],['o','Bounce',T.B],['>','Speed',T.SP],['|','Checkpoint',T.C],['F','Finish',T.F],['.','Eraser',T.E]];
+const ED_TOOLS=[['#','Ground',T.S],['b','Block',T.BL],['c','Cloud',T.CL],['^','Spikes',T.K],['o','Bounce',T.B],['>','Speed',T.SP],['|','Checkpoint',T.C],['F','Finish',T.F],
+  ['r','Crumble',T.CR,1],[')','Belt →',T.CV,1],['(','Belt ←',T.CW,1],['=','Moving platform',T.MP,1],['s','Switch',T.SW,1],['g','Gate',T.GT,1],['.','Eraser',T.E]];
+const ED_HINT={[T.CR]:'Crumbling floor: it breaks a moment after someone steps on it, then grows back.',[T.CV]:'Conveyor belt that pushes players to the right.',[T.CW]:'Conveyor belt that pushes players to the left.',
+  [T.MP]:'Paint a line of tiles: a platform slides back and forth along it. Leave a gap under it!',[T.SW]:'Switch: touching it opens the gates to its right.',[T.GT]:'Gate: a wall that opens when you press a switch to its left.'};
 let edT=null,edTool=T.S,edDown=false;
+// new obstacles in player-made levels: moving-platform paths become platforms; each gate opens with the nearest switch to its left
+function customExtras(t,W,H){let any=false;for(const v of t)if(v>=13){any=true;break;}if(!any)return {};const dpl=[],swOf={},gsw={},sws=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+    if(t[i]===T.MP){let e=x;while(e+1<W&&t[y*W+e+1]===T.MP)e++;for(let k=x;k<=e;k++)t[y*W+k]=T.E;const len=e-x+1,w=Math.min(3,len);
+      dpl.push({kind:'shut',xa:x,xb:e-w+1,w,y,per:Math.max(2.4,1.6+(e-w+1-x)*.32),off:(x*7+y*3)%5,gx0:x,gx1:e+1});x=e;continue;}
+    if(t[i]===T.SW){const id=(x>0&&t[i-1]===T.SW)?swOf[x-1]:x;swOf[x]=id;if(id===x)sws.push(x);}}
+  sws.sort((a,b)=>a-b);
+  for(let x=0;x<W;x++){let g=false;for(let y=0;y<H;y++)if(t[y*W+x]===T.GT){g=true;break;}if(!g)continue;
+    let best=null;for(const s of sws)if(s<x)best=s;if(best==null&&sws.length)best=sws[0];if(best!=null)gsw[x]=best;}
+  return {nx:true,dplats:dpl.length?dpl:null,swOf,gsw};}
+function edDrawX(g,x,y,S,v){const px=x*S,py=y*S;g.fillStyle=ED_COL[v]||'#999';g.strokeStyle='#26203f';g.lineWidth=1.5;
+  if(v===T.CR){g.fillRect(px,py,S,S*.6);g.strokeRect(px+.5,py+.5,S-1,S*.6-1);g.beginPath();g.moveTo(px+S*.35,py);g.lineTo(px+S*.5,py+S*.3);g.lineTo(px+S*.35,py+S*.6);g.stroke();}
+  else if(v===T.CV||v===T.CW){g.fillRect(px,py,S,S);g.fillStyle='#ffd65a';g.font='bold '+Math.round(S*.8)+'px system-ui';g.textAlign='center';g.fillText(v===T.CV?'›':'‹',px+S/2,py+S*.75);}
+  else if(v===T.GT){g.fillRect(px,py,S,S);g.fillStyle='#a58cff';for(const k of [.2,.6])g.fillRect(px+S*k,py,S*.15,S);}
+  else if(v===T.SW){g.fillStyle='#4b4566';g.fillRect(px+2,py+S*.7,S-4,S*.3);g.fillStyle='#ff5d5d';g.fillRect(px+4,py+S*.4,S-8,S*.3);g.strokeRect(px+4.5,py+S*.4+.5,S-9,S*.3);}
+  else if(v===T.MP){g.fillRect(px,py,S,S*.42);g.strokeRect(px+.5,py+.5,S-1,S*.42);g.fillStyle='#26203f';g.font='bold '+Math.round(S*.4)+'px system-ui';g.textAlign='center';g.fillText('↔',px+S/2,py+S*.38);}}
 function edNew(){const t=new Uint8Array(ED_W*ED_H);for(let x=0;x<ED_W;x++)for(let y=15;y<ED_H;y++)t[y*ED_W+x]=T.S;for(let y=0;y<15;y++)t[y*ED_W+110]=T.F;return t;}
 function openEditor(){const ed=document.getElementById('editor');ed.hidden=false;edT=myLevel?new Uint8Array(myLevel.t):edNew();
   document.getElementById('edName').value=myLevel?myLevel.n:tr('My Level');document.getElementById('edShare').setAttribute('aria-pressed',String(myShare));
-  const tb=document.getElementById('edTools');if(!tb.children.length)for(const [ch,name,v] of ED_TOOLS){const b=document.createElement('button');b.type='button';b.className='buy';b.textContent=tr(name);b.dataset.v=v;
-    b.onclick=()=>{edTool=v;for(const c of tb.children)c.setAttribute('aria-pressed',String(+c.dataset.v===edTool));};tb.appendChild(b);}
+  const tb=document.getElementById('edTools');if(!tb.children.length)for(const [ch,name,v,l3] of ED_TOOLS)if(!l3||launched3()){const b=document.createElement('button');b.type='button';b.className='buy';b.textContent=tr(name);b.dataset.v=v;
+    b.onclick=()=>{edTool=v;const hm=document.getElementById('edMsg');if(hm)hm.textContent=ED_HINT[v]?tr(ED_HINT[v]):'';for(const c of tb.children)c.setAttribute('aria-pressed',String(+c.dataset.v===edTool));};tb.appendChild(b);}
   for(const c of tb.children)c.setAttribute('aria-pressed',String(+c.dataset.v===edTool));edDraw();}
-const ED_COL={[T.S]:'#93644a',[T.BL]:'#f08a3c',[T.CL]:'#ffffff',[T.K]:'#c0c6d8',[T.B]:'#ff8fb1',[T.SP]:'#38c6f4',[T.C]:'#5fdc8a',[T.F]:'#ff5d8f',[T.KD]:'#c0c6d8'};
+const ED_COL={[T.S]:'#93644a',[T.BL]:'#f08a3c',[T.CL]:'#ffffff',[T.K]:'#c0c6d8',[T.B]:'#ff8fb1',[T.SP]:'#38c6f4',[T.C]:'#5fdc8a',[T.F]:'#ff5d8f',[T.KD]:'#c0c6d8',[T.CR]:'#c98a4b',[T.CV]:'#3b3552',[T.CW]:'#3b3552',[T.GT]:'#6c4bd1',[T.SW]:'#ff5d5d',[T.MP]:'#9fe3fa'};
 function edDraw(){const c=document.getElementById('edCv'),S=24;c.width=ED_W*S;c.height=ED_H*S;const g=c.getContext('2d');g.fillStyle='#bfe9ff';g.fillRect(0,0,c.width,c.height);
   g.strokeStyle='rgba(38,32,63,.08)';for(let x=0;x<=ED_W;x++){g.beginPath();g.moveTo(x*S,0);g.lineTo(x*S,c.height);g.stroke();}for(let y=0;y<=ED_H;y++){g.beginPath();g.moveTo(0,y*S);g.lineTo(c.width,y*S);g.stroke();}
   for(let y=0;y<ED_H;y++)for(let x=0;x<ED_W;x++){const v=edT[y*ED_W+x];if(!v)continue;g.fillStyle=ED_COL[v]||'#999';
     if(v===T.K){g.beginPath();g.moveTo(x*S+2,y*S+S);g.lineTo(x*S+S/2,y*S+4);g.lineTo(x*S+S-2,y*S+S);g.closePath();g.fill();g.strokeStyle='#26203f';g.stroke();}
     else if(v===T.CL){g.fillRect(x*S,y*S+2,S,S*.45);g.strokeStyle='#9bb';g.strokeRect(x*S+.5,y*S+2.5,S-1,S*.45);}
+    else if(v>=13){edDrawX(g,x,y,S,v);}
     else{g.fillRect(x*S,y*S,S,S);if(v===T.F||v===T.C){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x*S+(y%2?0:S/2),y*S,S/2,S);}}}
   g.fillStyle='#ffd65a';g.strokeStyle='#26203f';g.lineWidth=2;g.beginPath();g.arc(3.5*S,14.4*S,S*.4,0,7);g.fill();g.stroke();g.fillStyle='#26203f';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(tr('START'),3.5*S,13.4*S);}
 function edPaint(e){const c=document.getElementById('edCv'),rc=c.getBoundingClientRect(),x=Math.floor((e.clientX-rc.left)/rc.width*ED_W),y=Math.floor((e.clientY-rc.top)/rc.height*ED_H);

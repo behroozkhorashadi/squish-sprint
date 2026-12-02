@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796188280"></script>
-<script src="net.js?v=1796188280"></script>
+<script src="firebase-config.js?v=1796188697"></script>
+<script src="net.js?v=1796188697"></script>
 </head>
 <body>
 
@@ -2981,8 +2981,8 @@ function warpCheck(p,L,ev){if(p.fin)return false;for(const w of L.wp){if(p.x+P.w
     if(me&&p===me.p){stats.portals=(stats.portals||0)+1;saveOutfits();checkTrophies();}return true;}}return false;}
 function secretErase(){if(!L||!L.secCl||!lc)return;const g=lc.getContext('2d');for(const [x,y] of L.secCl)g.clearRect(x*32-3,y*32-3,38,38);}
 function drawWarps(){if(!L||!L.wp||curLv!=='race')return;
-  for(const [x,y] of L.secCl){const [sx,sy]=W2S(x+.5,y+.25);if(sx<-TS*2||sx>VW+TS*2)continue;ctx.globalAlpha=.2+.1*Math.sin(tNow*3+x);ctx.fillStyle="#ffffff";ctx.strokeStyle="rgba(120,170,220,.6)";ctx.lineWidth=1.5;roundRect(ctx,sx-TS*.5,sy-TS*.2,TS,TS*.42,TS*.2);ctx.fill();ctx.stroke();
-    if(Math.sin(tNow*2.3+x*1.7+y)>.75){ctx.globalAlpha=.9;ctx.fillRect(sx-2+((x*7)%9)-4,sy-TS*.3,4,4);}ctx.globalAlpha=1;}
+  for(const [x,y] of L.secCl){const [sx,sy]=W2S(x+.5,y+.25);if(sx<-TS*2||sx>VW+TS*2)continue;ctx.globalAlpha=.5+.12*Math.sin(tNow*3+x);ctx.fillStyle="#ffffff";ctx.strokeStyle="#7fb2e0";ctx.lineWidth=2;ctx.setLineDash([5,4]);roundRect(ctx,sx-TS*.5,sy-TS*.2,TS,TS*.42,TS*.2);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    if(Math.sin(tNow*2.3+x*1.7+y)>.4){ctx.globalAlpha=1;ctx.fillStyle="#fff7b0";const k=TS*.09;ctx.fillRect(sx-k/2+((x*7)%9)-4,sy-TS*.35,k,k*3);ctx.fillRect(sx-k*1.5+((x*7)%9)-4,sy-TS*.35+k,k*3,k);}ctx.globalAlpha=1;}
   for(const w of L.wp){const px=(w.x-cam.x)*TS,py=(w.y-cam.y)*TS,pw=w.w*TS,ph=w.h*TS;if(px>VW+TS||px+pw<-TS||py>VH+TS||py+ph<-TS)continue;
     const cx=px+pw/2,cy=py+ph/2;ctx.save();ctx.translate(cx,cy);
     for(let k=4;k>=0;k--){ctx.rotate(tNow*(k%2?1.4:-1.1));ctx.fillStyle=['#0f3a4a','#1d7c8c','#2fd6c9','#8ff7e6','#e6fffb'][k];ctx.beginPath();ctx.ellipse(0,0,pw*.48*(k+1)/5,ph*.48*(k+1)/5,0,0,7);ctx.fill();}

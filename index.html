@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796350853"></script>
-<script src="net.js?v=1796350853"></script>
+<script src="firebase-config.js?v=1796352120"></script>
+<script src="net.js?v=1796352120"></script>
 </head>
 <body>
 
@@ -591,7 +591,7 @@ function flags(p){return (p.dead?1:0)|(p.fin?2:0)|(p.ground?4:0)|(p.dashT>0?8:0)
 function publish(force){
   if(!room||!connected)return;
   const now=performance.now();if(!force&&now-lastPub<66)return;lastPub=now;
-  const o={v:69,rm:curRoom()||null,bd:launched3()&&myBadge?myBadge:null,e:lastErr||null,vote:myVote,du:duelPresence(),tr:tradePresence(),th:launched2()?myThrow:null,sk:launched2()&&mySticks.length?mySticks:null,tm:launched2()&&myTeam?myTeam:null,ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame&&!tt?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride,w.pet||'none'])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
+  const o={v:70,rm:curRoom()||null,bd:launched3()&&myBadge?myBadge:null,e:lastErr||null,vote:myVote,du:duelPresence(),tr:tradePresence(),th:launched2()?myThrow:null,sk:launched2()&&mySticks.length?mySticks:null,tm:launched2()&&myTeam?myTeam:null,ch:myChat?[myChat.seq,myChat.t,myChat.at]:null,pu:myPunches.length?myPunches.slice(-6):null,bk:myBossHits.length?myBossHits.slice(-8):null,lv:launched()?xp.lv:null,em:myEmote?[myEmote.i,myEmote.seq]:null,bn:liveBananas().length?liveBananas().map(b=>b.slice(0,3)):null,ck:myCoinClaims.length?myCoinClaims.slice(-40):null,lo:myLost||null,cl:myShare&&myLevel&&myUserId?myUserId:null,g:inGame&&!tt?1:0,n:myName,c:myColor,o:(w=>[w.hat,w.face,w.skin,w.top,w.glow||'',w.ride,w.pet||'none'])(wornLook()),vis:!document.hidden,rid:me.rid,ft:me.ft,
     s:me.p&&me.racing?[r2(me.p.x),r2(me.p.y),r2(me.p.vx),r2(me.p.vy),flags(me.p),me.p.face,me.p.cp]:null,race:null,bots:null,hn:null};
   if(inGame&&isHost&&race){o.race={id:race.id,seed:race.seed,start:race.start,end:race.end,nb:race.nb,mode:race.mode||'race',wh:race.wheels?1:0,rl:race.relay?1:0,ch:race.ch?1:0,tw:race.tw?1:0,sp:race.sp?1:0,nx:race.nx?1:0,cl:race.cl||null,ev:race.ev||null,wx:race.wx||null,lx:race.lx?1:0,vo:race.vo||null,teams:race.teams||null,hk:race.hk||null,
     km:race.km?Object.entries(race.km).map(([k,v])=>[k,Math.round(v)]):null,cs:race.cs?Object.entries(race.cs):null,cg:race.cg&&race.cg.length?race.cg:null,fz:race.fz&&race.fz.length?race.fz:null,its:race.its||null,
@@ -822,7 +822,7 @@ function padState(){const out={l:false,r:false,j:false,d:false,p:false,start:fal
   for(const g of gs){if(!g||!g.connected)continue;const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[0]||0;
     out.l=out.l||ax<-.35||b(14);out.r=out.r||ax>.35||b(15);out.j=out.j||b(0)||b(12);out.d=out.d||b(1)||b(2)||b(7)||b(6);out.p=out.p||b(3)||b(5)||b(4);out.start=out.start||b(9)||b(0);}
   return out;}
-addEventListener('gamepadconnected',e=>{padSeen=true;try{toast(tr('Controller connected! A jump, X dash, Y punch'));}catch(_){}});
+addEventListener('gamepadconnected',e=>{padSeen=true;try{toast(padNin(e.gamepad)?tr('Controller connected! B jump, A dash, X punch'):tr('Controller connected! A jump, X dash, Y punch'));}catch(_){}});
 function input(){const k=c=>keys[c]||tapped[c],g=padState();return {l:kDown('l')||touch.l||touchTap.l||g.l,r:kDown('r')||touch.r||touchTap.r||g.r,j:kDown('j')||touch.j||touchTap.j||g.j,d:k("Space")||k("ShiftLeft")||k("ShiftRight")||k("KeyX")||touch.d||touchTap.d||g.d};}
 function clearTaps(){for(const c in tapped)tapped[c]=false;for(const c in touchTap)touchTap[c]=false;}
 for(const [id,k] of [['tl','l'],['tr','r'],['tj','j'],['td','d'],['tp','p']]){const el=document.getElementById(id);
@@ -888,7 +888,7 @@ function tick(ts){
   publish(false);
   update(dt);draw(ph);
   if(!menu.hidden)renderHero();
-  {const g=padState();if(!inGame&&!menu.hidden&&g.start&&!padStartHeld&&document.getElementById('editor').hidden)start();padStartHeld=g.start;}
+  padTick();{const g=padStartOnly();if(!inGame&&!menu.hidden&&g&&!padStartHeld&&document.getElementById('editor').hidden)start();padStartHeld=g;}
   renderVote(ph);
 }
 function update(dt){
@@ -2995,6 +2995,72 @@ function knockTick(){if(!launched3()||curLv!=='race'||!L||!L.door||secretOpen||!
   if(!started||p.face>0||p.dead)return;if(!(p.x<L.door.x+4&&p.x>L.door.x+.8&&Math.abs(p.y+P.h-(L.door.y+2))<1.2))return;
   if(performance.now()-knockAt>5000)knocks=0;knockAt=performance.now();knocks++;tone(170,110,.09,'square',.06);
   if(knocks>=3){secretOpen=true;sfx.cp();toast(tr('Secret door opened!'));burst(L.door.x+.5,L.door.y+1,'#ffd65a',24,7,.8);}else toast(tr('Knock knock… ({n}/3)',{n:knocks}));}
+
+/* ================= v70: controller works everywhere (menus, votes, emotes, leaving) ================= */
+// Nintendo pads put A on the right, so "OK" is the right button there and the bottom button elsewhere.
+const padNin=g=>/nintendo|pro controller|joy-con|057e/i.test(g.id||'');
+function padFirst(){let gs=[];try{gs=navigator.getGamepads?[...navigator.getGamepads()]:[];}catch(e){}return gs.find(g=>g&&g.connected)||null;}
+const PADNAV_SEL='summary,button,a[href],input:not([type=hidden]),select,textarea,[role=tab],[tabindex]:not([tabindex="-1"])';
+let padFocus=null,padPrev={},padRep=0,padDirPrev='',padEmPrev='';
+(function(){const s=document.createElement('style');s.textContent='.padfocus{outline:4px solid #ffc93c!important;outline-offset:2px!important;box-shadow:0 0 0 7px #26203f!important;position:relative;z-index:2}';document.head.appendChild(s);})();
+addEventListener('pointerdown',()=>{if(padFocus){padFocus.classList.remove('padfocus');padFocus=null;}},true);
+function padVisible(el){if(el.disabled||el.closest('[hidden],[inert]'))return false;const r=el.getBoundingClientRect();if(r.width<4||r.height<4)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>.05;}
+function padScroller(el){for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY+cs.overflowX)&&(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2))return e;}return document.body;}
+function padClip(sc){const v={l:0,t:0,r:innerWidth,b:innerHeight};if(sc===document.body)return v;const q=sc.getBoundingClientRect();return {l:Math.max(v.l,q.left),t:Math.max(v.t,q.top),r:Math.min(v.r,q.right),b:Math.min(v.b,q.bottom)};}
+function padHit1(el,x,y){const t=document.elementFromPoint(x,y);return !!t&&(t===el||el.contains(t)||t.contains(el)&&(t.closest(PADNAV_SEL)===el||t===padScroller(el)));}
+function padHit(el,x,y){const r=el.getBoundingClientRect();return padHit1(el,x,y)||padHit1(el,r.left+r.width*.2,Math.min(y,r.top+r.height*.35))||padHit1(el,r.right-r.width*.2,Math.min(y,r.top+r.height*.35));}
+function padCands(){const all=[...document.querySelectorAll(PADNAV_SEL)].filter(padVisible),ok=[],off=[],layers=new Set(),top=new Map();
+  for(const el of all){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,sc=padScroller(el),c=padClip(sc);
+    if(cx>=c.l&&cy>=c.t&&cx<c.r&&cy<c.b){if(padHit(el,cx,cy)){ok.push(el);layers.add(sc);}}else off.push([el,sc,c]);}
+  for(const [el,sc,c] of off){if(sc===document.body){if(layers.has(sc))ok.push(el);continue;}
+    if(!top.has(sc)){const t=c.r>c.l&&c.b>c.t?document.elementFromPoint((c.l+c.r)/2,(c.t+c.b)/2):null;top.set(sc,!!t&&sc.contains(t));}
+    if(top.get(sc))ok.push(el);}
+  return ok;}
+// when a popup is open, start in it; otherwise start on Play
+function padHome(cs){const pop=cs.filter(e=>{const d=e.closest('[role=dialog],dialog');return d&&!d.querySelector('#play');});if(pop.length)return pop[0];
+  return cs.find(e=>e.id==='play'||/^play$/i.test((e.textContent||'').trim()))||cs[0];}
+function padSet(el){if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(!el)return;el.classList.add('padfocus');try{el.focus({preventScroll:true});}catch(e){}try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
+function padMove(dir){const cs=padCands();if(!cs.length)return;
+  if(!padFocus||!cs.includes(padFocus)){padSet(padHome(cs));return;}
+  const a=padFocus.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2,[dx,dy]={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]}[dir];let best=null,bs=1e9;
+  for(const el of cs){if(el===padFocus)continue;const b=el.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,along=(bx-ax)*dx+(by-ay)*dy,perp=Math.abs((bx-ax)*dy)+Math.abs((by-ay)*dx);
+    // must be clearly in that direction (edges, not just centers, so wide buttons still count)
+    const gap=dx?(dx>0?b.left-a.right:a.left-b.right):(dy>0?b.top-a.bottom:a.top-b.bottom);if(along<=4||gap<-Math.min(a.width,a.height)*.5)continue;
+    const s=Math.max(0,gap)+perp*2.2;if(s<bs){bs=s;best=el;}}
+  if(best)padSet(best);}
+function padOk(){const cs=padCands();let el=padFocus&&cs.includes(padFocus)?padFocus:null;
+  if(!el){const h=padHome(cs);if(h&&h.id==='play'&&!inGame&&!menu.hidden){h.click();return;}if(h)padSet(h);return;}
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|color)$/i.test(el.type||'')){el.focus();return;}
+  el.click();}
+const PADBACK_RE=/^(×|✕|✖|x|close|back|done|cancel|ok|got it|let'?s go!?|←.*|.*\bclose\b.*)$/i;
+function padBack(){const cs=padCands();const lab=e=>((e.getAttribute('aria-label')||'')+' '+(e.title||'')).trim()||(e.textContent||'').trim();
+  const c=cs.filter(e=>PADBACK_RE.test((e.textContent||'').trim())||/close|back|done|cancel/i.test(e.getAttribute('aria-label')||''));
+  if(c.length){// prefer the one inside the same box as the current focus
+    const near=padFocus&&c.find(e=>{let p=padFocus.parentElement;while(p&&p!==document.body){if(p.contains(e))return true;p=p.parentElement;}return false;});(near||c[0]).click();if(padFocus&&!padFocus.isConnected)padFocus=null;return;}
+  // in the menu, B goes back to the Play tab
+  const playTab=cs.find(e=>e.getAttribute('role')==='tab'&&/play/i.test(lab(e)));if(playTab&&playTab.getAttribute('aria-selected')!=='true')playTab.click();}
+function padTick(){const g=padFirst();if(!g){padPrev={};return;}padSeen=true;
+  const nin=padNin(g),b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[0]||0,ay=g.axes[1]||0,rx=g.axes[2]||0,ry=g.axes[3]||0;
+  const now={ok:b(nin?1:0),back:b(nin?0:1),sel:b(8),dn:b(13),
+    dir:b(14)||ax<-.55?'l':b(15)||ax>.55?'r':b(12)||ay<-.55?'u':b(13)||ay>.55?'d':''};
+  const press=k=>now[k]&&!padPrev[k];
+  const editorOpen=!document.getElementById('editor').hidden,typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&!/^(checkbox|radio|button|color|range)$/i.test(document.activeElement.type||'');
+  if(inGame&&menu.hidden&&!editorOpen){
+    if(padFocus){padFocus.classList.remove('padfocus');padFocus=null;}
+    if(press('sel')){leave();padPrev=now;return;}
+    // D-pad down: vote for the next mode (cycles)
+    const vb=document.getElementById('vote');if(press('dn')&&vb&&!vb.hidden){const ks=voteKinds();if(ks.length){const i=ks.indexOf(myVote);castVote(ks[(i+1)%ks.length]);}}
+    // right stick flick: emotes
+    const em=ry<-.7?'u':rx>.7?'r':ry>.7?'d':rx<-.7?'l':'';if(em&&em!==padEmPrev)emote({u:0,r:1,d:2,l:3}[em]);padEmPrev=em;
+    padPrev=now;return;}
+  if(now.dir){if(now.dir!==padDirPrev){padMove(now.dir);padRep=performance.now()+380;}else if(performance.now()>padRep){padMove(now.dir);padRep=performance.now()+140;}}
+  padDirPrev=now.dir;
+  if(press('ok'))padOk();
+  if(press('back')){if(typing)document.activeElement.blur();padBack();}
+  padPrev=now;}
+// the old "A or Start starts the game" now goes through the menu: A presses the picked button (Play by default), Start still starts
+function padStartOnly(){const g=padFirst();return !!(g&&g.buttons[9]&&g.buttons[9].pressed);}
+addEventListener('gamepadconnected',e=>{const n=padNin(e.gamepad);setTimeout(()=>{try{toast(n?tr('Menus: stick to pick, A to press, B to go back. Minus leaves a race'):tr('Menus: stick to pick, A to press, B to go back. Back/View leaves a race'));}catch(_){}},2600);});
 
 function renderUpdatePanels(){
   const teaser=document.getElementById('teaser'),up=document.getElementById('upd');if(!teaser||!up)return;

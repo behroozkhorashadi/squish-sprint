@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796188697"></script>
-<script src="net.js?v=1796188697"></script>
+<script src="firebase-config.js?v=1796350853"></script>
+<script src="net.js?v=1796350853"></script>
 </head>
 <body>
 
@@ -169,9 +169,11 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 </style>
 
 <canvas id="c" aria-label="Squish Sprint race"></canvas>
+<style>.gameswitch{display:flex;gap:6px;justify-content:center;margin:-2px 0 8px}.gameswitch .gs{font:400 15px var(--display);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;color:var(--ink);background:var(--card);text-decoration:none;box-shadow:0 2px 0 var(--ink);white-space:nowrap}.gameswitch .gs.on{background:var(--jelly);color:#fff}.gameswitch a.gs:hover{background:var(--sun)}.gameswitch a.gs:active{transform:translateY(2px);box-shadow:none}</style>
 <div id="menu">
   <div class="card" role="dialog" aria-labelledby="ttl">
-    <h1 id="ttl">Squish Sprint</h1>
+    <nav id="gameSwitch" class="gameswitch" aria-label="Switch game" hidden><span class="gs on" aria-current="page">🫧 Squish Sprint</span><a class="gs" href="trickbound/index.html">🛴 Trickbound</a></nav>
+    <h1 id="ttl">Squish Sprint</h1><script>(function(){const T=1796371200000,n=document.getElementById("gameSwitch"),a=n.querySelector("a"),f=()=>{const on=/[#&]preview\b/.test(location.hash)||Date.now()>=T;n.hidden=!on;a.href="trickbound/index.html"+(on&&Date.now()<T?"#preview":"");return on;};if(!f()){const i=setInterval(()=>{if(f())clearInterval(i);},30000);addEventListener("hashchange",f);}})();</script>
     <p class="tag" data-i18n="Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.">Race jelly blobs to the flag. Rounds start on their own, and bots fill any empty spots.</p>
     <div class="hero"><canvas id="hero" aria-label="Your character"></canvas><span id="heroTag" class="herotag" hidden data-i18n="Trying on">Trying on</span></div>
     <div class="field"><label for="name" data-i18n="Your name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false"></div>

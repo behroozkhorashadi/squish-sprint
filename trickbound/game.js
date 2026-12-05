@@ -406,3 +406,99 @@ let last=performance.now(),prevButtons=[],pendingStickAlign=0,pendingStickCamera
  if(reactionTimer>0){reactionTimer=Math.max(0,reactionTimer-dt);rightArm.rotation.z=THREE.MathUtils.lerp(rightArm.rotation.z,reactionKind==='happy'&&reactionTimer>1.25?2.65:(rideMode==='skateboard'?-.9:0),1-Math.exp(-15*dt));if(reactionTimer===0){face.material.map=faces.normal;face.material.needsUpdate=true;bubble.visible=false;reactionKind='normal'}}else if(!(rideMode==='bmx'&&trickAnim?.kind==='bry'))rightArm.rotation.z=THREE.MathUtils.lerp(rightArm.rotation.z,rideMode==='skateboard'?-.9:0,1-Math.exp(-9*dt));
  let wingFlying=started&&air&&wardrobe.wings&&keys.Space&&!drawer&&!specialCourse&&!parkLoop&&crashTimer<=0;for(let {panel,side} of wingFlaps){let flap=wingFlying?Math.sin(now*.012)*.42:0;panel.rotation.y=side*flap;panel.rotation.z=side*(wingFlying?Math.sin(now*.012)*.1:0)}updateGrinders(now,dt);let cameraHeading=heading+(fakie?Math.PI:0)+cameraOrbit;let speedFeel=started&&!drawer?THREE.MathUtils.clamp(Math.abs(vel)/48,0,1):0;let targetFov=53+speedFeel*13;let nextFov=THREE.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-3*dt));if(Math.abs(nextFov-camera.fov)>.01){camera.fov=nextFov;camera.updateProjectionMatrix()}drawSpeedEffects(dt);let distance=14+speedFeel*1.5;let behind=drawer==='setup'?new THREE.Vector3(4.8,3.4,6.5).applyAxisAngle(new THREE.Vector3(0,1,0),heading).add(pos):new THREE.Vector3(-Math.sin(cameraHeading)*Math.cos(cameraPitch)*distance,2+Math.sin(cameraPitch)*distance,-Math.cos(cameraHeading)*Math.cos(cameraPitch)*distance).add(pos);if(specialCourse?.stage==='drop')behind.y=Math.max(behind.y,pos.y+24);camera.position.lerp(behind,1-Math.exp(-4*dt));let target=pos.clone().add(new THREE.Vector3(0,drawer==='setup'?1.9:2,0));camera.lookAt(target);if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('trick').textContent=''}sun.position.set(pos.x-55,pos.y+85,pos.z-35);sun.target.position.set(pos.x,0,pos.z);sun.target.updateMatrixWorld();renderer.render(scene,camera);if(activeClip?.recorder.state==='recording')activeClip.captureContext.drawImage(renderer.domElement,0,0,activeClip.captureCanvas.width,activeClip.captureCanvas.height);if(photoRequested)captureAirPhoto()}requestAnimationFrame(frame);
 refreshShopButton();applyEquippedScooter();
+
+// ================= Online riders: see other real players in the same park =================
+// On the website this uses the same Firebase server as Squish Sprint (presence/<id>, tagged tb:1 so Squish Sprint ignores it).
+// On claude.ai it uses the page's room. Nobody can bump or crash anyone; you just see each other ride and trick.
+(function(){
+ const SEND_MS=140,IDLE_MS=2500;
+ let net=null,myKey=null,lastSend=0,lastSig='',trickId=0,trickText='',trickWas=null;
+ const ghosts=new Map();
+ const myName=(()=>{try{return (localStorage.getItem('ss-name')||'').slice(0,14)}catch(e){return ''}})()||'Rider';
+ const myColor=(()=>{try{let c=localStorage.getItem('ss-color')||'';return /^#[0-9a-f]{6}$/i.test(c)?c:'#ff5d8f'}catch(e){return '#ff5d8f'}})();
+ const place=()=>destination?'d:'+destination:specialCourse?'wf':spaceTrampoline?'tr':'p:'+park;
+ const r2=v=>Math.round(v*100)/100;
+ // little pill under the gravity line
+ const pill=document.createElement('small');pill.id='onlineInfo';pill.hidden=true;
+ (document.querySelector('.location')||document.body).appendChild(pill);
+ function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE NEEDS THE SQUISH SPRINT PASSWORD';return}pill.textContent=n?'🌐 '+n+(n===1?' RIDER':' RIDERS')+' ONLINE HERE':'🌐 ONLINE · NOBODY ELSE HERE YET'}
+
+ // ---- connection ----
+ async function connectFirebase(){
+  const cfg=window.SQUISH_FIREBASE;if(!cfg||!window.firebase)return null;
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const auth=firebase.auth();await new Promise(res=>{const un=auth.onAuthStateChanged(()=>{un();res()})});
+  if(!auth.currentUser)await auth.signInAnonymously();
+  const db=firebase.database(),ref=db.ref('presence').push();myKey=ref.key;let conn=false,last=null;
+  db.ref('.info/connected').on('value',s=>{conn=!!s.val();if(conn){ref.onDisconnect().remove();if(last)ref.set(last).catch(()=>{})}});
+  addEventListener('pagehide',()=>{try{ref.remove()}catch(e){}});
+  const peers=new Map();let cb=()=>{};
+  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);return}peers.set(s.key,{id:s.key,by:v.by,p});cb()};
+  let locked=false;const fail=()=>{locked=true;peers.clear();cb()};
+  const pres=db.ref('presence');pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);cb()},fail);
+  return {send(o){last={by:auth.currentUser.uid,p:JSON.stringify(o),h:Math.floor(Date.now()/5000)};if(conn&&!locked)ref.set(last).catch(()=>{})},locked:()=>locked,
+   list:()=>[...peers.values()],onChange(f){cb=f}};
+ }
+ async function connectRoom(){
+  if(!window.claude||!claude.use)return null;const room=await claude.use('room');if(!room)return null;
+  let cb=()=>{},list=[];
+  room.onPeers(({peers})=>{list=(peers||[]).filter(p=>!p.isMe&&!p.sameTab&&p.presence&&p.presence.tb===1).map(p=>({id:p.peer,by:p.by,p:p.presence}));cb()});
+  return {send(o){try{room.presence(o)}catch(e){}},list:()=>list,onChange(f){cb=f}};
+ }
+ (async()=>{try{net=await connectFirebase()||await connectRoom()}catch(e){console.warn('Trickbound online play unavailable:',e);net=null}
+  if(net){net.onChange(()=>{});setPill(0)}})();
+
+ // ---- other riders ----
+ function hex(c){return /^#[0-9a-f]{6}$/i.test(c||'')?parseInt(c.slice(1),16):0xff5d8f}
+ function tag(text,color){let c=document.createElement('canvas');c.width=256;c.height=64;let g=c.getContext('2d');g.fillStyle='rgba(12,37,37,.82)';g.beginPath();g.roundRect(8,10,240,44,22);g.fill();g.fillStyle='#'+color.toString(16).padStart(6,'0');g.beginPath();g.arc(36,32,9,0,Math.PI*2);g.fill();g.font='700 24px "Space Grotesk",system-ui,sans-serif';g.fillStyle='#f7f6e9';g.textAlign='center';g.textBaseline='middle';g.fillText(text,140,33);let t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,transparent:true}));s.scale.set(2.8,.7,1);return {s,c,g,t}}
+ function trickTag(){let c=document.createElement('canvas');c.width=512;c.height=80;let t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,transparent:true}));s.scale.set(5,.78,1);s.visible=false;
+  return {s,set(text){let g=c.getContext('2d');g.clearRect(0,0,512,80);g.font='800 40px "Space Grotesk",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='rgba(18,40,40,.9)';g.strokeText(text,256,42);g.fillStyle='#d4f66a';g.fillText(text,256,42);t.needsUpdate=true;s.visible=true}}}
+ function makeGhost(p){
+  const color=hex(p.c),actor=new THREE.Group();actor.rotation.order='YXZ';scene.add(actor);
+  const shirt=mat(color),skin=mat(0xc99370),pants=mat(0x202d3e),metallic=mat(0xdce7e2),deckM=mat(0x2a3b3a);
+  const scoot=new THREE.Group(),bmx=new THREE.Group(),skate=new THREE.Group();actor.add(scoot,bmx,skate);
+  box(.55,.12,1.4,0,.12,0,deckM,scoot);for(let z of [-.6,.6]){let w=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),pants);w.position.set(0,.2,z);scoot.add(w)}tube(scoot,[0,.22,.6],[0,1.9,.6],.08,metallic);tube(scoot,[-.55,1.9,.6],[.55,1.9,.6],.07,metallic);
+  for(let z of [-.9,.9]){let w=new THREE.Mesh(new THREE.TorusGeometry(.55,.08,8,20),pants);w.rotation.y=Math.PI/2;w.position.set(0,.55,z);bmx.add(w)}tube(bmx,[0,.6,-.9],[0,1.2,.5],.07,shirt);tube(bmx,[0,1.2,.5],[0,.55,.9],.07,shirt);tube(bmx,[0,1.2,.5],[0,1.9,.6],.07,metallic);tube(bmx,[-.55,1.9,.6],[.55,1.9,.6],.07,metallic);
+  box(.6,.08,1.7,0,.2,0,deckM,skate);for(let z of [-.6,.6])for(let x of [-.22,.22]){let w=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),white);w.position.set(x,.08,z);skate.add(w)}
+  const body=new THREE.Group();actor.add(body);capsule(.55,.95,.4,0,2.1,-.1,shirt,body);for(let side of [-1,1]){capsule(.22,1.4,.22,side*.15,.92,side*.18,pants,body);tube(body,[side*.25,2.4,0],[side*.5,1.9,.55],.1,shirt)}
+  let head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,8),skin);head.position.set(0,2.95,-.08);body.add(head);let helmet=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8,0,Math.PI*2,0,Math.PI/2),shirt);helmet.position.set(0,3.0,-.08);body.add(helmet);
+  actor.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  const nt=tag(String(p.n||'Rider').slice(0,14),color);nt.s.position.y=4.1;actor.add(nt.s);
+  const tt=trickTag();tt.s.position.y=5;actor.add(tt.s);
+  const g={actor,scoot,bmx,skate,tt,name:p.n,color:p.c,x:p.x,y:p.y,z:p.z,rx:p.rx||0,ry:p.ry||0,rz:p.rz||0,tgt:p,vx:0,vy:0,vz:0,at:performance.now(),ti:p.ti,trickUntil:0};
+  actor.position.set(p.x,p.y,p.z);return g;
+ }
+ function dropGhost(g){scene.remove(g.actor);g.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
+ const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
+ function syncGhosts(){
+  const here=place(),seen=new Set();
+  for(const {id,p} of net.list()){
+   if(p.pl!==here||!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;seen.add(id);let g=ghosts.get(id);
+   if(g&&(g.name!==p.n||g.color!==p.c)){dropGhost(g);ghosts.delete(id);g=null}
+   if(!g){g=makeGhost(p);ghosts.set(id,g)}
+   if(g.tgt!==p){const now=performance.now(),dt=Math.max(.05,(now-g.at)/1000);if(g.tgt){g.vx=(p.x-g.tgt.x)/dt;g.vy=(p.y-g.tgt.y)/dt;g.vz=(p.z-g.tgt.z)/dt;if(Math.hypot(g.vx,g.vz)>80){g.vx=g.vz=g.vy=0}}g.tgt=p;g.at=now;
+    if(p.ti&&p.ti!==g.ti&&p.t){g.tt.set(String(p.t).slice(0,22));g.trickUntil=now+1400}g.ti=p.ti}
+  }
+  for(const [id,g] of ghosts)if(!seen.has(id)){dropGhost(g);ghosts.delete(id)}
+  setPill(ghosts.size);
+ }
+ let lastT=performance.now(),syncAt=0;
+ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(!net)return;
+  // send my rider
+  if(started){const t=trickAnim?trickName(trickAnim.kind)||'':'';if(trickAnim&&trickAnim!==trickWas){trickId++;trickText=(t||'').toUpperCase()}trickWas=trickAnim;
+   const o={tb:1,n:myName,c:myColor,m:rideMode,pl:place(),x:r2(rider.position.x),y:r2(rider.position.y),z:r2(rider.position.z),rx:r2(rider.rotation.x),ry:r2(rider.rotation.y),rz:r2(rider.rotation.z),t:trickText,ti:trickId};
+   const sig=[o.pl,o.x,o.y,o.z,o.rx,o.ry,o.rz,o.m,o.ti].join(),moving=sig!==lastSig;
+   if(now-lastSend>(moving?SEND_MS:IDLE_MS)){net.send(o);lastSend=now;lastSig=sig}}
+  if(now>syncAt){syncAt=now+100;syncGhosts()}
+  // move the ghosts smoothly toward where they are now
+  const k=1-Math.exp(-12*dt);
+  for(const g of ghosts.values()){const p=g.tgt,ahead=Math.min(.25,(now-g.at)/1000);
+   const tx=p.x+g.vx*ahead,ty=p.y+g.vy*ahead,tz=p.z+g.vz*ahead;
+   if(Math.hypot(tx-g.x,tz-g.z)>25){g.x=tx;g.y=ty;g.z=tz}else{g.x+=(tx-g.x)*k;g.y+=(ty-g.y)*k;g.z+=(tz-g.z)*k}
+   g.rx=angLerp(g.rx,p.rx||0,k);g.ry=angLerp(g.ry,p.ry||0,k);g.rz=angLerp(g.rz,p.rz||0,k);
+   g.actor.position.set(g.x,g.y,g.z);g.actor.rotation.set(g.rx,g.ry,g.rz);
+   g.scoot.visible=p.m!=='bmx'&&p.m!=='skateboard';g.bmx.visible=p.m==='bmx';g.skate.visible=p.m==='skateboard';
+   if(g.tt.s.visible&&now>g.trickUntil)g.tt.s.visible=false;}
+ }
+ requestAnimationFrame(tick);
+})();

@@ -532,7 +532,7 @@ function rideFeel(dt){
  rider.position.y-=THREE.MathUtils.clamp(landSquat,-.15,.45);
  const yaw=prevHeadingTB===null?0:Math.atan2(Math.sin(heading-prevHeadingTB),Math.cos(heading-prevHeadingTB))/Math.max(dt,1e-3);prevHeadingTB=heading;
  const ok=!air&&!grind&&!trickAnim&&crashTimer<=0&&!parkLoop&&!specialCourse;
- leanZ=THREE.MathUtils.lerp(leanZ,ok?THREE.MathUtils.clamp(yaw*Math.abs(vel)/9.81*.55,-.42,.42):0,1-Math.exp(-8*dt));
+ leanZ=THREE.MathUtils.lerp(leanZ,ok?THREE.MathUtils.clamp(-yaw*vel/9.81*.55,-.42,.42):0,1-Math.exp(-8*dt));
  if(crashTimer<=0&&!trickAnim&&!parkLoop&&!specialCourse)rider.rotation.z=Math.abs(leanZ)<.002?0:leanZ;
 }
 // Looks: fine concrete grain and expansion joints that stay the same size on every ramp, and cleaner shadows.

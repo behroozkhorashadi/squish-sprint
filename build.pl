@@ -36,5 +36,6 @@ my $tail = <<'T';
 </html>
 T
 $head=~s{src="(firebase-config|net)\.js"}{src="$1.js?v=$ver"}g;
+$head=~s{</head>}{<script>window.SS_BUILD="$ver";</script>\n</head>};
 open my $o,'>:raw','index.html' or die; print $o $head.$g.$tail; close $o;
 print "built index.html ($n text changes)\n";

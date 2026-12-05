@@ -451,7 +451,7 @@ let last=performance.now(),prevButtons=[],pendingStickAlign=0,pendingStickCamera
  if(blocked){pos.x=oldX;pos.z=oldZ;pos.y=oldPosY;crash()}
  else {
  if(!air&&slopeVelocity>2.5&&rise/dt<slopeVelocity*.3&&Math.abs(vel)>5&&!keepBowlAt(pos.x,pos.z)){air=true;clearCombo();spinTotal=0;airPitch=rider.rotation.x;tiltUsed=false;autoAlign=false;let launchCap=Math.abs(pos.x)<13&&pos.z>35&&pos.z<47?19:15;vy=Math.min(launchCap,Math.max(10,slopeVelocity*1.6))}else if(!air&&oldY-floor>1&&!keepBowlAt(oldX,oldZ)){air=true;clearCombo();spinTotal=0;airPitch=rider.rotation.x;tiltUsed=false;autoAlign=false;vy=Math.max(0,slopeVelocity*.8)}
- if(air){let wingFlight=wardrobe.wings&&keys.Space&&!specialCourse&&!parkLoop&&crashTimer<=0;if(wingFlight){let target=9;vy=THREE.MathUtils.lerp(vy,target,1-Math.exp(-5*dt))}else{vy-=physicsGravity()*dt;if(destination&&currentGravity()===0&&brake)vy=Math.max(-9,vy-12*dt)}pos.y+=vy*dt;if(pos.y<=floor&&vy<=0){let impact=landingImpact(vy);pos.y=floor;vy=0;air=false;slopeVelocity=0;let progress=trickAnim?Math.min(1,trickAnim.time/trickAnim.duration):null;let pitchError=Math.max(0,(impact-HARD_LANDING)/15);let quality=(spinTotal||tiltUsed||pitchError>.32)?landingQuality(progress,pitchError):'clean';landSquatV=Math.max(landSquatV,Math.min(8,impact*.2));if(quality==='crash'&&pitchError>.82)hardCrash=true;if(quality==='crash'){crash()}else{if(trickAnim){if((trickAnim.kind==='turn'||(rideMode==='scooter'&&trickAnim.kind==='dpadRight'))){let rotated=rotateHalfTurn(heading,vel);heading=rotated.heading;vel=rotated.velocity;fakie=!fakie}trickAnim=null;performer.rotation.set(0,0,0);person.rotation.x=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.x=0;deckPivot.rotation.y=0;bars.rotation.y=0;resetVehiclePose()}if(spinTotal||tiltUsed||quality!=='clean'){if(quality==='sketchy'){react('sketchy');showToast(pitchError>.32?'HARD LANDING! · OOF':'SKETCHY LANDING!')}else{if(spinTotal)react('happy');showToast(comboCount>=3?comboCount+'-TRICK COMBO · CLEAN!':spinTotal?'HOORAY! · CLEAN LANDING ✳':'CLEAN LANDING ✳')}}if(spinTotal){scootPlayerLanded();awardTrickPoints(quality,spinTotal,comboCount)}spinTotal=0;tiltUsed=false;autoAlign=false;clearCombo()}}}
+ if(air){let wingFlight=wardrobe.wings&&keys.Space&&!specialCourse&&!parkLoop&&crashTimer<=0;if(wingFlight){let target=9;vy=THREE.MathUtils.lerp(vy,target,1-Math.exp(-5*dt))}else{vy-=physicsGravity()*dt;if(destination&&currentGravity()===0&&brake)vy=Math.max(-9,vy-12*dt)}pos.y+=vy*dt;if(pos.y<floor&&vy>0&&floor-pos.y<2.5&&!spaceTrampoline)pos.y=floor;if(pos.y<=floor&&vy<=0){let impact=landingImpact(vy);pos.y=floor;vy=0;air=false;slopeVelocity=0;let progress=trickAnim?Math.min(1,trickAnim.time/trickAnim.duration):null;let pitchError=Math.max(0,(impact-HARD_LANDING)/15);let quality=(spinTotal||tiltUsed||pitchError>.32)?landingQuality(progress,pitchError):'clean';landSquatV=Math.max(landSquatV,Math.min(8,impact*.2));if(quality==='crash'&&pitchError>.82)hardCrash=true;if(quality==='crash'){crash()}else{if(trickAnim){if((trickAnim.kind==='turn'||(rideMode==='scooter'&&trickAnim.kind==='dpadRight'))){let rotated=rotateHalfTurn(heading,vel);heading=rotated.heading;vel=rotated.velocity;fakie=!fakie}trickAnim=null;performer.rotation.set(0,0,0);person.rotation.x=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.x=0;deckPivot.rotation.y=0;bars.rotation.y=0;resetVehiclePose()}if(spinTotal||tiltUsed||quality!=='clean'){if(quality==='sketchy'){react('sketchy');showToast(pitchError>.32?'HARD LANDING! · OOF':'SKETCHY LANDING!')}else{if(spinTotal)react('happy');showToast(comboCount>=3?comboCount+'-TRICK COMBO · CLEAN!':spinTotal?'HOORAY! · CLEAN LANDING ✳':'CLEAN LANDING ✳')}}if(spinTotal){scootPlayerLanded();awardTrickPoints(quality,spinTotal,comboCount)}spinTotal=0;tiltUsed=false;autoAlign=false;clearCombo()}}}
  else {pos.y=floor;slopeVelocity=Math.max(0,rise/dt);vel=THREE.MathUtils.clamp(vel,-speedLimit,speedLimit)}
  if(spaceTrampoline&&!air&&!grind&&crashTimer<=0){air=true;vy=32;airPitch=0;tiltUsed=false;autoAlign=false;showToast('SUPER BOUNCE! ↗')}
  }
@@ -465,6 +465,7 @@ let last=performance.now(),prevButtons=[],pendingStickAlign=0,pendingStickCamera
  let wingFlying=started&&air&&wardrobe.wings&&keys.Space&&!drawer&&!specialCourse&&!parkLoop&&crashTimer<=0;for(let {panel,side} of wingFlaps){let flap=wingFlying?Math.sin(now*.012)*.42:0;panel.rotation.y=side*flap;panel.rotation.z=side*(wingFlying?Math.sin(now*.012)*.1:0)}updateGrinders(now,dt);let cameraHeading=heading+(fakie?Math.PI:0)+cameraOrbit;let speedFeel=started&&!drawer?THREE.MathUtils.clamp(Math.abs(vel)/48,0,1):0;let targetFov=53+speedFeel*13;let nextFov=THREE.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-3*dt));if(Math.abs(nextFov-camera.fov)>.01){camera.fov=nextFov;camera.updateProjectionMatrix()}drawSpeedEffects(dt);let distance=14+speedFeel*1.5;let behind=drawer==='setup'?new THREE.Vector3(4.8,3.4,6.5).applyAxisAngle(new THREE.Vector3(0,1,0),heading).add(pos):new THREE.Vector3(-Math.sin(cameraHeading)*Math.cos(cameraPitch)*distance,2+Math.sin(cameraPitch)*distance,-Math.cos(cameraHeading)*Math.cos(cameraPitch)*distance).add(pos);if(specialCourse?.stage==='drop')behind.y=Math.max(behind.y,pos.y+24);camera.position.lerp(behind,1-Math.exp(-4*dt));let target=pos.clone().add(new THREE.Vector3(0,drawer==='setup'?1.9:2,0));camera.lookAt(target);if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('trick').textContent=''}sun.position.set(pos.x-55,pos.y+85,pos.z-35);sun.target.position.set(pos.x,0,pos.z);sun.target.updateMatrixWorld();renderer.render(scene,camera);if(activeClip?.recorder.state==='recording')activeClip.captureContext.drawImage(renderer.domElement,0,0,activeClip.captureCanvas.width,activeClip.captureCanvas.height);if(photoRequested)captureAirPhoto()}requestAnimationFrame(frame);
 refreshShopButton();applyEquippedScooter();
 
+const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},place:null,name:'',color:''};
 // ================= Online riders: see other real players in the same park =================
 // On the website this uses the same Firebase server as Squish Sprint (presence/<id>, tagged tb:1 so Squish Sprint ignores it).
 // On claude.ai it uses the page's room. Nobody can bump or crash anyone; you just see each other ride and trick.
@@ -478,8 +479,8 @@ refreshShopButton();applyEquippedScooter();
  const r2=v=>Math.round(v*100)/100;
  // little pill under the gravity line
  const pill=document.createElement('small');pill.id='onlineInfo';pill.hidden=true;
- (document.querySelector('.location')||document.body).appendChild(pill);
- function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE NEEDS THE SQUISH SPRINT PASSWORD';return}pill.textContent=n?'🌐 '+n+(n===1?' RIDER':' RIDERS')+' ONLINE HERE':'🌐 ONLINE · NOBODY ELSE HERE YET'}
+ (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()&&TBX.askPassword)TBX.askPassword()};
+ function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE: TAP HERE FOR THE SQUISH SPRINT PASSWORD';pill.classList.add('locked');return}pill.classList.remove('locked');pill.textContent=n?'🌐 '+n+(n===1?' RIDER':' RIDERS')+' ONLINE HERE':'🌐 ONLINE · NOBODY ELSE HERE YET'}
 
  // ---- connection ----
  async function connectFirebase(){
@@ -492,10 +493,18 @@ refreshShopButton();applyEquippedScooter();
   addEventListener('pagehide',()=>{try{ref.remove()}catch(e){}});
   const peers=new Map();let cb=()=>{};
   const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);return}peers.set(s.key,{id:s.key,by:v.by,p});cb()};
-  let locked=false;const fail=()=>{locked=true;peers.clear();cb()};
-  const pres=db.ref('presence');pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);cb()},fail);
-  return {send(o){last={by:auth.currentUser.uid,p:JSON.stringify(o),h:Math.floor(Date.now()/5000)};if(conn&&!locked)ref.set(last).catch(()=>{})},locked:()=>locked,
+  let locked=false;const fail=()=>{locked=true;peers.clear();cb()};const pres=db.ref('presence');
+  const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);cb()},fail)};listen();
+  TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};
+  return {send(o){last={by:auth.currentUser.uid,p:JSON.stringify(o),h:Math.floor(Date.now()/5000)};if(conn&&!locked)ref.set(last).catch(()=>{})},locked:()=>locked,async unlock(pw){await db.ref('members/'+auth.currentUser.uid).set(pw);locked=false;listen();if(last&&conn)ref.set(last).catch(()=>{});cb()},
    list:()=>[...peers.values()],onChange(f){cb=f}};
+ }
+ function connectTest(){
+  if(location.hostname!=='localhost'||!/tbtest/.test(location.hash)||!window.BroadcastChannel)return null;
+  const bc=new BroadcastChannel('tbtest'),id='t'+Math.random().toString(36).slice(2,8);myKey=id;const peers=new Map();let cb=()=>{};
+  bc.onmessage=e=>{const m=e.data;if(!m||!m.id)return;if(m.gone)peers.delete(m.id);else peers.set(m.id,{id:m.id,by:m.id,p:m.p,at:Date.now()});cb()};
+  setInterval(()=>{for(const [k,v] of peers)if(Date.now()-v.at>6000)peers.delete(k)},1000);addEventListener('pagehide',()=>bc.postMessage({id,gone:1}));
+  return {send(o){bc.postMessage({id,p:JSON.parse(JSON.stringify(o))})},list:()=>[...peers.values()],onChange(f){cb=f}};
  }
  async function connectRoom(){
   if(!window.claude||!claude.use)return null;const room=await claude.use('room');if(!room)return null;
@@ -503,7 +512,7 @@ refreshShopButton();applyEquippedScooter();
   room.onPeers(({peers})=>{list=(peers||[]).filter(p=>!p.isMe&&!p.sameTab&&p.presence&&p.presence.tb===1).map(p=>({id:p.peer,by:p.by,p:p.presence}));cb()});
   return {send(o){try{room.presence(o)}catch(e){}},list:()=>list,onChange(f){cb=f}};
  }
- (async()=>{try{net=await connectFirebase()||await connectRoom()}catch(e){console.warn('Trickbound online play unavailable:',e);net=null}
+ (async()=>{try{net=connectTest()||await connectFirebase()||await connectRoom()}catch(e){console.warn('Trickbound online play unavailable:',e);net=null}
   if(net){net.onChange(()=>{});setPill(0)}})();
 
  // ---- other riders ----
@@ -544,8 +553,8 @@ refreshShopButton();applyEquippedScooter();
  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(!net)return;
   // send my rider
   if(started){const t=trickAnim?trickName(trickAnim.kind)||'':'';if(trickAnim&&trickAnim!==trickWas){trickId++;trickText=(t||'').toUpperCase()}trickWas=trickAnim;
-   const o={tb:1,n:myName,c:myColor,m:rideMode,pl:place(),x:r2(rider.position.x),y:r2(rider.position.y),z:r2(rider.position.z),rx:r2(rider.rotation.x),ry:r2(rider.rotation.y),rz:r2(rider.rotation.z),t:trickText,ti:trickId};
-   const sig=[o.pl,o.x,o.y,o.z,o.rx,o.ry,o.rz,o.m,o.ti].join(),moving=sig!==lastSig;
+   const o={tb:1,n:myName,c:myColor,m:rideMode,pl:place(),x:r2(rider.position.x),y:r2(rider.position.y),z:r2(rider.position.z),rx:r2(rider.rotation.x),ry:r2(rider.rotation.y),rz:r2(rider.rotation.z),t:trickText,ti:trickId};Object.assign(o,TBX.extra);
+   const sig=[o.pl,o.x,o.y,o.z,o.rx,o.ry,o.rz,o.m,o.ti,JSON.stringify(TBX.extra)].join(),moving=sig!==lastSig;
    if(now-lastSend>(moving?SEND_MS:IDLE_MS)){net.send(o);lastSend=now;lastSig=sig}}
   if(now>syncAt){syncAt=now+100;syncGhosts()}
   // move the ghosts smoothly toward where they are now
@@ -559,6 +568,7 @@ refreshShopButton();applyEquippedScooter();
    if(g.tt.s.visible&&now>g.trickUntil)g.tt.s.visible=false;}
  }
  requestAnimationFrame(tick);
+ TBX.net=()=>net;TBX.key=()=>myKey;TBX.peers=()=>net?net.list():[];TBX.place=place;TBX.name=myName;TBX.color=myColor;TBX.flush=()=>{lastSend=0};
 })();
 
 // ================= More realistic riding, tricks and landings =================
@@ -594,32 +604,38 @@ function rideFeel(dt){
  leanZ=THREE.MathUtils.lerp(leanZ,ok?THREE.MathUtils.clamp(-yaw*vel/9.81*.55,-.42,.42):0,1-Math.exp(-8*dt));
  if(crashTimer<=0&&!trickAnim&&!parkLoop&&!specialCourse)rider.rotation.z=Math.abs(leanZ)<.002?0:leanZ;
 }
-// ================= Combine two tricks: press them together (within 0.15 s) =================
-// A spin or flip (180, 360, backflip) mixes with a part trick (tailwhip, barspin, kickless): 360 + tailwhip = 360 TAILWHIP.
-// Two part tricks mix if they move different parts (tailwhip + barspin). A 360 and a backflip make a 360 BACKFLIP.
-const TB_BODY=['turn','spin360','flip'],TB_PART=['tailwhip','barspin','kickless'];
+// ================= Combine tricks: press up to three together (within 0.17 s of each other) =================
+// One spin (180 or 360), a backflip and part tricks (tailwhip, barspin, kickless) mix into one move:
+// tailwhip + backflip + 180 = 180 BACKFLIP TAILWHIP. Named combos (Superman, Free Willy, Buttercup) still win.
+const TB_BODY=['turn','spin360','flip'],TB_PART=['tailwhip','barspin','kickless'],TB_SPIN=['turn','spin360'];
+const TB_RANK={turn:0,spin360:0,flip:1,tailwhip:2,barspin:3,kickless:4};
 let comboPress=null;
 const singleTrick=trick,singleStart=startTrick;
-function canPair(a,b){if(a===b)return false;const ba=TB_BODY.includes(a),bb=TB_BODY.includes(b);if(!(ba||TB_PART.includes(a))||!(bb||TB_PART.includes(b)))return false;
- if(ba&&bb)return (a==='flip')!==(b==='flip');if(!ba&&!bb)return a==='barspin'||b==='barspin';return true}
-function comboOf(a,b){if(TB_BODY.includes(a)&&TB_BODY.includes(b))return a==='flip'?{p:b,e:a}:{p:a,e:b};if(TB_BODY.includes(b))return {p:b,e:a};return {p:a,e:b}}
-function upgradeCombo(anim,a,b){const {p,e}=comboOf(a,b);anim.kind=p;anim.extra=e;anim.extraFor=p;anim.duration=Math.max(trickTime(p),trickTime(e))*1.15;
- if(!TB_BODY.includes(e)){deckPivot.rotation.y=0;bars.rotation.y=0}showToast((trickName(p)+' '+trickName(e)).toUpperCase()+' ↻')}
+function canMix(list,k){if(list.includes(k)||!(k in TB_RANK)||!list.every(x=>x in TB_RANK))return false;const all=[...list,k];
+ if(all.length>3||all.filter(x=>TB_SPIN.includes(x)).length>1)return false;return !(all.includes('tailwhip')&&all.includes('kickless'))}
+function canPair(a,b){return canMix([a],b)}
+function mixOrder(list){return [...list].sort((x,y)=>TB_RANK[x]-TB_RANK[y])}
+function comboOf(a,b){const [p,e]=mixOrder([a,b]);return {p,e}}
+function comboName(list){return mixOrder(list).map(k=>trickName(k)).join(' ').toUpperCase()}
+function upgradeCombo(anim,list){const o=mixOrder(list);anim.kind=o[0];anim.extras=o.slice(1);anim.extra=o[1];anim.extraFor=o[0];anim.duration=Math.max(...o.map(trickTime))*(o.length>2?1.3:1.15);
+ deckPivot.rotation.y=0;bars.rotation.y=0;showToast(comboName(o)+' ↻')}
 trick=function(kind){const now=performance.now();
  // BMX on the ground: ZL / ZR are the drift, not tricks (even if one is pressed a moment before the other)
  if(rideMode==='bmx'&&!air&&(kind==='tailwhip'||kind==='barspin')){let gp=null;try{gp=[...(navigator.getGamepads?.()||[])].find(Boolean)}catch(e){}const t=i=>!!(gp&&gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.3));if(t(6)||t(7)||t(bindings.tailwhip)||t(bindings.barspin))return}
- if(comboPress&&now-comboPress.at<150&&canPair(comboPress.kind,kind)&&started&&air&&!drawer&&crashTimer<=0){const prev=comboPress;comboPress=null;
-  if(prev.queued){const i=trickQueue.lastIndexOf(prev.kind);if(i>=0){trickQueue[i]='combo:'+prev.kind+'+'+kind;showToast((trickName(comboOf(prev.kind,kind).p)+' '+trickName(comboOf(prev.kind,kind).e)).toUpperCase()+' QUEUED');return}}
-  else if(trickAnim&&trickAnim.kind===prev.kind&&!trickAnim.extra){upgradeCombo(trickAnim,prev.kind,kind);return}}
- const busy=!!trickAnim;singleTrick(kind);comboPress={kind,at:now,queued:busy};
+ const cp=comboPress;
+ if(cp&&now-cp.at<170&&started&&air&&!drawer&&crashTimer<=0&&canMix(cp.list,kind)){const list=[...cp.list,kind];
+  if(cp.queued){const i=trickQueue.lastIndexOf(cp.qkey);if(i>=0){const key='combo:'+list.join('+');trickQueue[i]=key;comboPress={list,at:now,queued:true,qkey:key};showToast(comboName(list)+' QUEUED');return}}
+  else if(trickAnim&&trickAnim===cp.anim&&trickAnim.kind===mixOrder(cp.list)[0]){upgradeCombo(trickAnim,list);comboPress={list,at:now,queued:false,anim:trickAnim};return}}
+ const busy=!!trickAnim;singleTrick(kind);comboPress={list:[kind],at:now,queued:busy,qkey:kind,anim:busy?null:trickAnim};
 };
-startTrick=function(kind){if(typeof kind==='string'&&kind.startsWith('combo:')){const [a,b]=kind.slice(6).split('+');singleStart(a);if(trickAnim)upgradeCombo(trickAnim,a,b);return}singleStart(kind)};
-// the second trick of a combo moves its own part while the first one plays
+startTrick=function(kind){if(typeof kind==='string'&&kind.startsWith('combo:')){const list=kind.slice(6).split('+');singleStart(list[0]);if(trickAnim)upgradeCombo(trickAnim,list);return}singleStart(kind)};
+// the other tricks of a combo move their own parts while the main one plays
 function applyExtra(){const a=trickAnim;if(!a||!a.extra||a.extraFor!==a.kind)return;const t=visualTrickProgress(Math.min(a.time/a.duration,1)),ang=Math.sin(Math.PI*t),m=rideMode;
- if(a.extra==='tailwhip'){if(m==='scooter')deckPivot.rotation.y=t*Math.PI*2;else if(m==='bmx')bikeFrame.rotation.y=t*Math.PI*2;else boardDeck.rotation.z=t*Math.PI*2}
- else if(a.extra==='barspin'){if(m==='scooter')bars.rotation.y=t*Math.PI*2;else if(m==='bmx')bikeBars.rotation.y=t*Math.PI*2;else boardDeck.rotation.y=t*Math.PI}
- else if(a.extra==='kickless'){if(m==='scooter')deckPivot.rotation.y=-ang*Math.PI*.85;else if(m==='bmx')bike.rotation.z=ang*.7;else boardDeck.rotation.z=-t*Math.PI*2}
- else if(a.extra==='flip')rider.rotation.x=t*Math.PI*2}
+ for(const x of (a.extras||[a.extra])){
+  if(x==='tailwhip'){if(m==='scooter')deckPivot.rotation.y=t*Math.PI*2;else if(m==='bmx')bikeFrame.rotation.y=t*Math.PI*2;else boardDeck.rotation.z=t*Math.PI*2}
+  else if(x==='barspin'){if(m==='scooter')bars.rotation.y=t*Math.PI*2;else if(m==='bmx')bikeBars.rotation.y=t*Math.PI*2;else boardDeck.rotation.y=t*Math.PI}
+  else if(x==='kickless'){if(m==='scooter')deckPivot.rotation.y=-ang*Math.PI*.85;else if(m==='bmx')bike.rotation.z=ang*.7;else boardDeck.rotation.z=-t*Math.PI*2}
+  else if(x==='flip')rider.rotation.x=t*Math.PI*2}}
 // ================= Vert wall works like a half pipe =================
 // Ride up to the coping fast enough and you go straight up, turn around in the air, and drop back in down the ramp.
 let qpAir=null,qpPrevAir=false,qpVy=0;
@@ -643,3 +659,325 @@ function quarterPipe(dt){
  }
  qpPrevAir=air;
 }
+
+// ================= Goals, lines, manuals, hop height, best-line board, trick battles, Squish Sprint link, update notice =================
+const tbLS={get(k,d){try{const v=localStorage.getItem(k);if(v==null)return d;const j=JSON.parse(v);return j==null?d:j}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let tbProfile=Object.assign({earned:0,missions:{},lines:{}},tbLS.get('tb-profile',{}));
+if(!tbProfile.missions||typeof tbProfile.missions!=='object')tbProfile.missions={};if(!tbProfile.lines||typeof tbProfile.lines!=='object')tbProfile.lines={};
+const saveProfile=()=>tbLS.set('tb-profile',tbProfile);
+const tbPlace=()=>TBX.place?TBX.place():'p:'+park;
+const tbPlaceKey=()=>tbPlace().replace(/[^a-z0-9]/gi,'').slice(0,20);
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+function firstPad(){try{return [...(navigator.getGamepads?.()||[])].find(Boolean)||null}catch(e){return null}}
+function padHeld(i){const gp=firstPad();return !!(gp&&gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5))}
+function padY(){const gp=firstPad(),v=gp?gp.axes[1]||0:0;return Math.abs(v)>.3?v:0}
+const animKey=a=>[a.kind,...(a.extras||(a.extra?[a.extra]:[]))].sort().join('+');
+const animName=a=>a.kind==="camplant"?"CAM PLANT":(a.extras||a.extra)?comboName([a.kind,...(a.extras||[a.extra])]):String(trickName(a.kind)||a.kind).toUpperCase();
+const animCount=a=>1+(a.extras?a.extras.length:a.extra?1:0);
+
+// ---- screen pieces ----
+const hudEl=$('hud');
+const lineEl=document.createElement('div');lineEl.id='tbLine';lineEl.className='tb-line hidden';hudEl.appendChild(lineEl);
+const battleEl=document.createElement('div');battleEl.id='battleHud';battleEl.className='battle-hud hidden';hudEl.appendChild(battleEl);
+const meterEl=document.createElement('div');meterEl.className='manual-meter hidden';meterEl.innerHTML='<i></i>';hudEl.appendChild(meterEl);
+const goalChip=document.createElement('small');goalChip.id='goalChip';(document.querySelector('.location')||hudEl).appendChild(goalChip);
+{const gb=document.createElement('button');gb.id='goalsBtn';gb.innerHTML='◆ <span>GOALS</span>';gb.onclick=()=>displayDrawer('goals');document.querySelector('#hud .actions')?.prepend(gb)}
+
+// ---- hops: tap for a small hop, hold for the full jump. Hopping on a ramp keeps the ramp's upward speed. ----
+let hopCut=null;
+const _jumpTB=jump;
+jump=function(){const was=air;_jumpTB();if(was||!air||spaceTrampoline||wardrobe.wings)return;
+ const fx=Math.sin(heading),fz=Math.cos(heading),s=THREE.MathUtils.clamp((ground(pos.x+fx*.6,pos.z+fz*.6)-ground(pos.x-fx*.6,pos.z-fz*.6))/1.2,-3,3);
+ vy+=Math.max(0,s*vel);
+ hopCut={t:0,cut:setups[setup].jump*rideModes[rideMode].jump*scooterBoost('jump')*.4};if(manual)manualEnd('')};
+
+// ---- lines: chain moves without stopping; every new move adds 1 to the multiplier; bail and it's gone ----
+let line=null,lineShowAt=0,lineFlashUntil=0;
+function lineAdd(pts,label,mult){if(!started||specialCourse)return;if(!line)line={pts:0,mult:0,idle:0,last:''};line.pts+=pts;line.mult=Math.min(15,line.mult+(mult||0));line.idle=0;if(label)line.last=label}
+function lineDraw(){if(!line){if(performance.now()>lineFlashUntil)lineEl.classList.add('hidden');return}lineEl.className='tb-line';lineEl.textContent='';
+ const b=document.createElement('b');b.textContent=fmtN(line.pts);const em=document.createElement('em');em.textContent='× '+Math.max(1,line.mult);const sp=document.createElement('span');sp.textContent=line.last;
+ const bar=document.createElement('i');bar.style.width=Math.max(0,100-line.idle/2.2*100)+'%';lineEl.append(b,em,sp,bar)}
+function lineFlash(cls,big,small){lineEl.className='tb-line '+cls;lineEl.textContent='';const b=document.createElement('b');b.textContent=big;const sp=document.createElement('span');sp.textContent=small;lineEl.append(b,sp);lineFlashUntil=performance.now()+2200}
+function lineBank(){const total=Math.min(3599999,Math.round(line.pts*Math.max(1,line.mult)));line=null;if(total<150){lineEl.classList.add('hidden');return}
+ const k=tbPlaceKey(),best=total>(tbProfile.lines[k]||0);if(best){tbProfile.lines[k]=total;saveProfile();boardSubmit()}
+ const tp=Math.min(80,Math.floor(total/400));if(tp){scootData().points+=tp;saveScoot()}
+ lineFlash('bank','+'+fmtN(total),'LINE BANKED'+(best?' · NEW BEST HERE!':'')+(tp?' · +'+tp+' TP':''));missionEvent({k:'line',n:total})}
+function lineLose(){if(line&&line.pts>=100)lineFlash('lost','LINE LOST','YOU BAILED');line=null}
+
+// ---- manuals: on the ground press V (or the kickless button), balance with W / S or the stick ----
+let manual=null;
+function manualStart(){if(!started||air||grind||crashTimer>0||parkLoop||specialCourse||spaceTrampoline||drawer)return;
+ if(Math.abs(vel)<2){showToast('ROLL A LITTLE FASTER TO MANUAL');return}manual={t:0,b:.12,v:0,m:0};showToast('MANUAL! · W / S TO BALANCE');meterEl.classList.remove('hidden')}
+function manualEnd(msg){if(!manual)return;manual=null;performer.rotation.x=0;performer.position.set(0,0,0);meterEl.classList.add('hidden');if(msg)showToast(msg)}
+const _trickM=trick;
+trick=function(kind){if(kind==='kickless'&&started&&!air&&!grind&&!drawer&&crashTimer<=0&&!spaceTrampoline&&!specialCourse){manual?manualEnd('MANUAL DONE ✓'):manualStart();return}return _trickM(kind)};
+
+// ---- bails and resets end lines and manuals ----
+const _crashTB=crash;crash=function(){const was=crashTimer>0;_crashTB();if(!was&&crashTimer>0){lineLose();manualEnd('');airAnims=[]}};
+
+// ---- which tricks were landed ----
+let tbAnim=null,airAnims=[],tbWasAir=false,airT=0,landedFlag=false;
+const _awardTB=awardTrickPoints;
+awardTrickPoints=function(quality,tricks,combo){_awardTB(quality,tricks,combo);try{tbLanded(quality,tricks,combo)}catch(e){console.warn(e)}};
+function tbLanded(quality,tricks,combo){if(tbAnim&&!airAnims.includes(tbAnim)&&tbAnim.time>=tbAnim.duration*.8)airAnims.push(tbAnim);const anims=airAnims;airAnims=[];landedFlag=true;
+ const n=Math.max(tricks,anims.reduce((s,a)=>s+animCount(a),0));
+ lineAdd(n*(quality==='sketchy'?50:100)+(combo>=3?combo*50:0)+(airT>.8?Math.round(airT*80):0),anims.length?anims.map(animName).join(' + '):'TRICK',1);
+ missionEvent({k:'land',anims,combo:Math.max(combo,anims.length)});battleLanded(anims)}
+
+// ---- goals: 3 in each park and in the Big Bowl ----
+const TB_GOALS={'p:0':[{k:'trick',t:['spin360','tailwhip'],r:100},{k:'qp',r:150},{k:'line',n:5000,r:200}],
+ 'p:1':[{k:'grind',s:3,r:100},{k:'manual',s:3,r:150},{k:'combo',n:3,r:200}],
+ 'p:2':[{k:'air',s:1.5,r:100},{k:'drift',s:2,r:150},{k:'line',n:15000,r:250}],
+ 'd:bowl':[{k:'trick',t:['flip'],r:100},{k:'trick',t:['turn','flip','tailwhip'],r:250},{k:'line',n:10000,r:250}]};
+function goalsHere(){const g=TB_GOALS[tbPlace()];if(!g)return null;return g.map(x=>x.k==='qp'&&!vertWalls.length?{k:'air',s:1.2,r:x.r}:x)}
+function goalText(g){return g.k==='trick'?'LAND A '+comboName(g.t):g.k==='qp'?'GET AIR OFF THE VERT WALL':g.k==='line'?'BANK A '+fmtN(g.n)+'-POINT LINE':g.k==='grind'?'GRIND FOR '+g.s+' SECONDS':
+ g.k==='manual'?'MANUAL FOR '+g.s+' SECONDS (V / KICKLESS BUTTON ON THE GROUND)':g.k==='combo'?'LAND '+g.n+' TRICKS IN ONE JUMP':g.k==='air'?'STAY IN THE AIR '+g.s+' SECONDS AND LAND':'DRIFT THE BMX FOR '+g.s+' SECONDS (ZL + ZR)'}
+function missionEvent(e){const pl=tbPlace(),gs=goalsHere();if(!gs)return;let done=tbProfile.missions[pl];if(!Array.isArray(done)||done.length!==gs.length)done=tbProfile.missions[pl]=gs.map((_,i)=>done&&done[i]?1:0);
+ gs.forEach((g,i)=>{if(done[i])return;let hit=false;
+  if(g.k==='trick')hit=e.k==='land'&&e.anims.some(a=>animKey(a)===[...g.t].sort().join('+'));
+  else if(g.k==='combo')hit=e.k==='land'&&e.combo>=g.n;else if(g.k==='qp')hit=e.k==='qp';else if(g.k==='line')hit=e.k==='line'&&e.n>=g.n;
+  else hit=e.k===g.k&&e.s>=g.s;
+  if(!hit)return;done[i]=1;scootData().points+=g.r;saveScoot();saveProfile();
+  setTimeout(()=>{showToast('◆ GOAL DONE: '+goalText(g)+' · +'+g.r+' TP');toastTime=3.5;if(done.every(Boolean))setTimeout(()=>{showToast('◆ ALL GOALS HERE DONE! ✓');toastTime=3},3600)},600)})}
+
+// ---- Squish Sprint link: the same browser keeps both games' saves ----
+const ssStats=()=>tbLS.get('ss-stats',{});
+const SS_SKINS=[{id:'jelly',name:'SQUISH JELLY',desc:'Pink jelly glow, from Squish Sprint',price:0,shirt:0xff5d8f,helmet:0xffd6e7,pants:0xb83a6b,glow:true,ss:['wins',1,'WIN A SQUISH SPRINT RACE']},
+ {id:'starhunter',name:'STAR HUNTER',desc:'Night sky and gold, from Squish Sprint',price:0,shirt:0x2a2470,helmet:0xffc93c,pants:0x141238,ss:['starWorlds',3,'FIND 3 SECRET STARS IN SQUISH SPRINT']},
+ {id:'goldjelly',name:'GOLDEN SQUISH',desc:'Solid gold jelly, from Squish Sprint',price:0,shirt:0xffc93c,helmet:0xfff1a8,pants:0xc98a00,gold:true,ss:['secretCoins',25,'FIND 25 HIDDEN COINS IN SQUISH SPRINT']}];
+SHOP_SKINS.push(...SS_SKINS);
+function ssUnlocks(){const st=ssStats(),d=scootData(),fresh=[];for(const k of SS_SKINS)if((+st[k.ss[0]]||0)>=k.ss[1]&&!d.skinsOwned.includes(k.id)){d.skinsOwned.push(k.id);fresh.push(k)}if(fresh.length)saveScoot();return fresh}
+let ssFresh=[];
+{const raw=tbLS.get('trickboundScoot',{}),known=raw&&Array.isArray(raw.skinsOwned)?raw.skinsOwned:[];ssFresh=ssUnlocks().filter(k=>!known.includes(k.id));const d=scootData();
+ // the save loads before these skins exist, so put back the one you were wearing
+ if(raw&&SS_SKINS.some(k=>k.id===raw.skin)&&d.skinsOwned.includes(raw.skin)){d.skin=raw.skin;saveScoot();applyLook();applyWardrobe()}}
+function decorateShop(){const d=scootData();for(const b of $('drawerContent').querySelectorAll('.shop-item')){const k=SS_SKINS.find(s=>s.name===b.querySelector('strong')?.textContent);if(!k||d.skinsOwned.includes(k.id))continue;
+ b.classList.add('locked');b.querySelector('em').textContent='🫧 '+k.ss[2];b.onclick=()=>showToast('🫧 '+k.ss[2]+' TO UNLOCK')}}
+
+// ---- best lines board (website): stored next to Squish Sprint's best times, as "tb:<place>" ----
+let boardRows={},boardOn=false,boardSynced=false;
+function boardInit(){const fb=TBX.fb;if(boardOn||!fb)return;boardOn=true;
+ fb.db.ref('db/tt').on('value',s=>{const rows={},me=fb.uid();s.forEach(ch=>{const v=ch.val();if(!v||typeof v.n!=='string'||!v.b||typeof v.b!=='object')return;
+   for(const [k,t] of Object.entries(v.b))if(k.startsWith('tb:')&&Number.isFinite(t)&&t>0)(rows[k.slice(3)]=rows[k.slice(3)]||[]).push({n:v.n.slice(0,14),s:t,c:v.c,me:ch.key===me})});
+  for(const k in rows)rows[k].sort((a,b)=>b.s-a.s);boardRows=rows;if(drawer==='goals')displayDrawer('goals')},()=>{boardOn=false});
+ if(!boardSynced&&Object.keys(tbProfile.lines).length){boardSynced=true;boardSubmit()}}
+async function boardSubmit(){const fb=TBX.fb,uid=fb&&fb.uid();if(!uid||location.hostname==="localhost")return; // never from a test copy
+try{const ref=fb.db.ref('db/tt/'+uid),cur=(await ref.get()).val()||{},b=Object.assign({},cur.b&&typeof cur.b==='object'?cur.b:{});
+  for(const [k,v] of Object.entries(tbProfile.lines)){const s=Math.min(3599999,Math.floor(+v||0));if(s>0&&/^[a-z0-9]{1,20}$/i.test(k))b['tb:'+k]=Math.max(s,+b['tb:'+k]||0)}
+  const n=(typeof cur.n==='string'&&cur.n?cur.n:TBX.name||'Rider').slice(0,14),c=(typeof cur.c==='string'?cur.c:TBX.color||'#ff5d8f').slice(0,12);
+  await ref.set(Object.assign({},cur,{n,c,b}))}catch(e){console.warn('Best line upload failed:',e)}}
+
+// ---- the Squish Sprint password, typed here ----
+function askPassword(){if($('tbPw'))return;const box=document.createElement('div');box.id='tbPw';box.className='modal';
+ box.innerHTML='<form class="help-card pw-card"><div class="eyebrow">ONLINE PLAY</div><h2>Squish Sprint password</h2><p>Riding online uses the same password as Squish Sprint. Ask the person who shared the game with you.</p><input type="password" autocomplete="off" placeholder="Password" aria-label="Password"><p class="pw-msg" aria-live="polite"></p><button type="submit" class="primary">ENTER <span>↗</span></button><button type="button" class="pw-cancel">NOT NOW</button></form>';
+ document.body.appendChild(box);const f=box.querySelector('form'),inp=box.querySelector('input'),m=box.querySelector('.pw-msg');setTimeout(()=>inp.focus(),50);
+ f.onsubmit=async e=>{e.preventDefault();const pw=inp.value;if(!pw)return;m.textContent='CHECKING…';try{await TBX.net().unlock(pw);box.remove();showToast('🌐 YOU\'RE ONLINE!')}catch(err){m.textContent='WRONG PASSWORD. TRY AGAIN.';inp.select()}};
+ box.querySelector('.pw-cancel').onclick=()=>box.remove()}
+TBX.askPassword=askPassword;
+const netLocked=()=>{const n=TBX.net();return !!(n&&n.locked&&n.locked())};
+
+// ---- trick battles (like HORSE): one rider sets a trick, everyone else copies it; miss = a letter; T-R-I-C-K = out ----
+// The rider who starts the battle keeps the score; everyone sends their part through their online status.
+let bt=null,btOff=0,btLastT=0,btPubAt=0;const BT_WORD='TRICK';
+const btSend=v=>{if(v)TBX.extra.bt=v;else delete TBX.extra.bt;TBX.flush()};
+const btPeers=()=>{const here=tbPlace();return TBX.peers().filter(x=>x.p&&x.p.pl===here)};
+function btName(key){if(key===TBX.key())return 'YOU';const x=TBX.peers().find(q=>q.id===key);return x?String(x.p.n||'RIDER').slice(0,14).toUpperCase():'RIDER'}
+function btPub(){if(!bt)return btSend(null);btPubAt=performance.now();
+ if(bt.role==='host')btSend({id:bt.id,h:1,ph:bt.ph,u:bt.until,t:Date.now(),P:bt.P,L:bt.L,r:bt.r,s:bt.s,k:bt.k,kn:bt.kn,w:bt.w});else btSend({id:bt.id,j:1,sk:bt.sk||null,ok:bt.okr})}
+function btStart(){if(!TBX.net()||netLocked()||!TBX.key()){showToast('TRICK BATTLES NEED ONLINE PLAY');return}if(bt)return;if(!btPeers().length){showToast('NOBODY ELSE IS RIDING HERE YET');return}
+ bt={role:'host',id:Math.random().toString(36).slice(2,8),ph:'lobby',until:Date.now()+12000,P:[TBX.key()],L:{},r:0,s:null,k:null,kn:'',ok:{},w:null};btPub();closeDrawer();showToast('⚔ BATTLE STARTED · WAITING FOR RIDERS')}
+function btInvite(){if(bt)return null;return btPeers().find(x=>x.p.bt&&x.p.bt.h&&x.p.bt.ph==='lobby')||null}
+function btJoin(){const h=btInvite();if(!h)return;bt={role:'join',id:h.p.bt.id,host:h.id,okr:-1,sk:null,hs:h.p.bt};btPub();showToast('⚔ YOU JOINED THE BATTLE!')}
+function btEnd(msg){bt=null;btSend(null);battleEl.classList.add('hidden');if(msg)showToast(msg)}
+function btNext(){const alive=bt.P.filter(k=>(bt.L[k]||0)<5);if(alive.length<=1){bt.ph='end';bt.w=alive[0]||null;bt.until=Date.now()+8000;btPub();return}
+ const i=bt.P.indexOf(bt.s);let s=null;for(let j=1;j<=bt.P.length;j++){const c=bt.P[(i+j)%bt.P.length];if((bt.L[c]||0)<5){s=c;break}}
+ bt.r++;bt.s=s;bt.ph='set';bt.k=null;bt.kn='';bt.ok={};bt.until=Date.now()+20000;btPub()}
+function btHostTick(){const now=Date.now(),me=TBX.key(),peers=btPeers(),pp=new Map(peers.map(x=>[x.id,x.p.bt]));
+ if(bt.ph==='lobby'){const P=[me,...peers.filter(x=>x.p.bt&&x.p.bt.id===bt.id&&x.p.bt.j).map(x=>x.id).sort()];if(P.join()!==bt.P.join()){bt.P=P;btPub()}
+  if(now>=bt.until){if(bt.P.length<2){btEnd('NOBODY JOINED · BATTLE OFF');return}bt.r=0;bt.s=bt.P[0];bt.ph='set';bt.until=now+20000;btPub()}return}
+ if(bt.ph==='end'){if(now>=bt.until)btEnd('');return}
+ for(const k of bt.P)if(k!==me&&!(pp.get(k)&&pp.get(k).id===bt.id)&&(bt.L[k]||0)<5){bt.L[k]=5;btPub()}
+ const alive=bt.P.filter(k=>(bt.L[k]||0)<5);if(alive.length<=1){btNext();return}
+ if(bt.ph==='set'){let sk=null;if(bt.s===me)sk=bt.mySk&&bt.mySk.r===bt.r?bt.mySk:null;else{const b=pp.get(bt.s);if(b&&b.sk&&b.sk.r===bt.r&&typeof b.sk.k==='string')sk=b.sk}
+  if(sk){bt.k=sk.k.slice(0,200);bt.kn=String(sk.n||'').slice(0,80);bt.ph='copy';bt.ok={};bt.until=now+20000;btPub();return}
+  if(now>=bt.until||!alive.includes(bt.s))btNext();return}
+ if(bt.ph==='copy'){const copiers=alive.filter(k=>k!==bt.s);for(const k of copiers){if(k===me){if(bt.myOk===bt.r)bt.ok[k]=1}else{const b=pp.get(k);if(b&&b.ok===bt.r)bt.ok[k]=1}}
+  if(copiers.every(k=>bt.ok[k])||now>=bt.until){for(const k of copiers)if(!bt.ok[k])bt.L[k]=(bt.L[k]||0)+1;btNext()}}}
+function btJoinTick(){const h=btPeers().find(x=>x.id===bt.host),hs=h&&h.p.bt;
+ if(!hs||hs.id!==bt.id){const was=bt.hs&&bt.hs.ph;btEnd(was==='end'?'':'BATTLE ENDED · THE HOST LEFT');return}
+ if(hs.t!==btLastT){btLastT=hs.t;btOff=hs.t-Date.now()}bt.hs=hs}
+function battleLanded(anims){if(!bt||!anims.length)return;const key=anims.map(animKey).join(','),name=anims.map(animName).join(' + '),me=TBX.key(),st=bt.role==='host'?bt:bt.hs;if(!st)return;
+ if(st.ph==='set'&&st.s===me){if(bt.role==='host')bt.mySk={r:bt.r,k:key,n:name};else{bt.sk={r:st.r,k:key,n:name};btPub()}setTimeout(()=>showToast('⚔ YOU SET: '+name),500)}
+ else if(st.ph==='copy'&&st.s!==me&&key===st.k&&((st.L||{})[me]||0)<5){if(bt.role==='host')bt.myOk=bt.r;else{bt.okr=st.r;btPub()}setTimeout(()=>showToast('⚔ COPIED! ✓'),500)}}
+function btDraw(){const inv=btInvite();battleEl.textContent='';
+ if(!bt&&!inv){battleEl.classList.add('hidden');return}battleEl.classList.remove('hidden');const add=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;battleEl.appendChild(e);return e};
+ add('b','⚔ TRICK BATTLE');
+ if(!bt){const s=Math.max(0,Math.ceil((inv.p.bt.u-Date.now())/1000));add('div',btName(inv.id)+' STARTED ONE HERE · '+s+'s');const j=add('button','JOIN (U)');j.type='button';j.onclick=btJoin;return}
+ const st=bt.role==='host'?bt:bt.hs,me=TBX.key();if(!st)return;const left=Math.max(0,Math.ceil(((st.u??st.until)-(bt.role==='host'?Date.now():Date.now()+btOff))/1000));
+ if(st.ph==='lobby')add('div','WAITING FOR RIDERS TO JOIN · '+left+'s');
+ else if(st.ph==='set')add('div',st.s===me?'YOUR TURN: LAND ANY TRICK TO SET IT · '+left+'s':btName(st.s)+' IS SETTING A TRICK · '+left+'s');
+ else if(st.ph==='copy'){const L=(st.L||{})[me]||0,done=bt.role==='host'?bt.ok[me]:bt.okr===st.r;
+  add('div',st.s===me?'THEY\'RE COPYING YOUR '+st.kn+' · '+left+'s':L>=5?'YOU\'RE OUT · WATCHING':done?'COPIED ✓ · WAITING · '+left+'s':'COPY: '+st.kn+' · '+left+'s')}
+ else if(st.ph==='end'){add('div',st.w===me?'🏆 YOU WIN THE BATTLE! +60 TP':st.w?btName(st.w)+' WINS THE BATTLE!':'NOBODY WINS');if(st.w===me&&!bt.paid){bt.paid=1;scootData().points+=60;saveScoot()}}
+ for(const k of (st.P||[])){const n=(st.L||{})[k]||0,row=add('div',null,'bt-row'+(n>=5?' out':''));const a=document.createElement('span');a.textContent=btName(k);const l=document.createElement('span');l.textContent=BT_WORD.slice(0,n).split('').join('-')||'—';row.append(a,l)}
+ if(st.ph!=='end'){const q=add('button','LEAVE');q.type='button';q.onclick=()=>btEnd('YOU LEFT THE BATTLE')}}
+addEventListener('keydown',e=>{if(e.code==='KeyU'&&!(e.target instanceof HTMLInputElement))btJoin()});
+
+// ---- goals drawer ----
+const _ddTB=displayDrawer;
+displayDrawer=function(which){if(which!=='goals'){_ddTB(which);if(which==='shop')decorateShop();return}
+ const saved=drawer==='goals'?$('drawer').scrollTop:0;drawer='goals';$('drawer').classList.remove('hidden');$('drawerTitle').textContent='Goals & battles';$('drawerEyebrow').textContent='MISSIONS · LINES · BATTLES';
+ const c=$('drawerContent');c.innerHTML='';renderGoals(c);$('drawer').scrollTop=saved};
+function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;c.appendChild(e);return e};
+ const pl=tbPlace(),gs=goalsHere(),done=tbProfile.missions[pl]||[];
+ add('div','section-label','GOALS · '+($('parkName').textContent||''));
+ if(!gs)add('p','binding-note','No goals here. Try THE BIG PARK, PINE RIDGE, SUNSET PLAZA or THE BIG BOWL (Travel menu).');
+ else gs.forEach((g,i)=>{const b=add('div','option goal'+(done[i]?' active':''));const s=document.createElement('strong');s.textContent=(done[i]?'✓ ':'')+goalText(g);const t=document.createElement('span');t.textContent=done[i]?'DONE':'+'+g.r+' TP';b.append(s,t)});
+ add('div','section-label','BEST LINES HERE');
+ add('p','chart-intro','Chain tricks, grinds, manuals, drifts and big air without stopping for 2 seconds. Each new move adds 1 to the multiplier. Bail and you lose the line.');
+ add('p','binding-note','YOUR BEST HERE: '+fmtN(tbProfile.lines[tbPlaceKey()]||0));
+ const rows=(boardRows[tbPlaceKey()]||[]).slice(0,5);
+ if(!TBX.fb)add('p','binding-note','The online board works on the website version.');else if(!rows.length)add('p','binding-note','No lines on the board here yet. Bank one!');
+ rows.forEach((r,i)=>{const b=add('div','option goal'+(r.me?' active':''));const s=document.createElement('strong');s.textContent=(i+1)+'. '+r.n;const t=document.createElement('span');t.textContent=fmtN(r.s);b.append(s,t)});
+ add('div','section-label','TRICK BATTLE');
+ add('p','chart-intro','One rider lands a trick and everyone else has to copy it. Miss and you get a letter. Spell T-R-I-C-K and you\'re out. The last rider in wins 60 TP.');
+ const n=TBX.net(),others=n&&!netLocked()?btPeers().length:0;
+ if(netLocked()){const b=add('button','binding','🔒 ENTER THE SQUISH SPRINT PASSWORD');b.onclick=askPassword}
+ else if(!n||!TBX.key())add('p','binding-note','Battles need online play (the website version).');
+ else if(bt)add('p','binding-note','A battle is going on. Check the box at the top right.');
+ else if(btInvite()){const b=add('button','binding','⚔ JOIN THE BATTLE');b.onclick=()=>{btJoin();closeDrawer()}}
+ else{const b=add('button','binding',others?'⚔ START A TRICK BATTLE ('+others+(others===1?' RIDER':' RIDERS')+' HERE)':'⚔ START A TRICK BATTLE (NOBODY ELSE HERE YET)');b.onclick=btStart}
+ add('div','section-label','🫧 SQUISH SPRINT');const st=ssStats(),un=tbLS.get('ss-unlocks',{}),tro=Object.keys(un||{}).filter(k=>k.startsWith('_tr_')).length;
+ add('p','binding-note',(TBX.name||'RIDER').toUpperCase()+' · '+(st.wins||0)+' WINS · '+tro+' TROPHIES · '+(st.starWorlds||0)+'/8 STARS · '+(st.secretCoins||0)+'/25 HIDDEN COINS');
+ const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
+ add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
+ add('div','section-label','NEW MOVES');
+ add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAM PLANT: press the left stick down (or M) on the ground or at a ramp lip. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+
+// ---- every frame ----
+let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
+function tbFrame(dt){
+ if(trickAnim!==tbAnim){if(tbAnim&&tbAnim.time>=tbAnim.duration*.97&&!airAnims.includes(tbAnim))airAnims.push(tbAnim);tbAnim=trickAnim}
+ if(!started)return;
+ if(ssFresh.length){const k=ssFresh.shift();setTimeout(()=>{showToast('🫧 SQUISH SPRINT UNLOCK: '+k.name+' SKIN');toastTime=4},1500)}
+ if(air&&!tbWasAir){airAnims=[];airT=0}
+ if(air)airT+=dt;
+ if(!air&&tbWasAir){if(crashTimer<=0){missionEvent({k:'air',s:airT});if(!landedFlag&&airT>.8)lineAdd(Math.round(airT*80),'BIG AIR',0)}landedFlag=false}
+ tbWasAir=air;
+ // tap = small hop: let go of hop early and the jump is cut short
+ if(hopCut){hopCut.t+=dt;const held=keys.Space||padHeld(bindings.hop);if(!air||vy<=0||hopCut.t>.32)hopCut=null;else if(!held&&hopCut.t>.03){vy=Math.max(vy*.35,vy-hopCut.cut);hopCut=null}}
+ // manual balance
+ if(manual){if(air||grind||crashTimer>0||trickAnim||parkLoop||specialCourse||Math.abs(vel)<1.2)manualEnd(Math.abs(vel)<1.2&&!air&&crashTimer<=0?'MANUAL · TOO SLOW':'');
+  else{manual.t+=dt;const fwd=keys.KeyW||keys.ArrowUp||padY()<-.3,back=keys.KeyS||keys.ArrowDown||padY()>.3;
+   manual.v+=(manual.b*2+(Math.random()-.5)*1.4+((back?1:0)-(fwd?1:0))*2.4)*dt;manual.v*=Math.max(0,1-1.6*dt);manual.b+=manual.v*dt;
+   if(back)vel+=Math.sign(vel)*11*dt;
+   lineAdd(80*dt,'MANUAL',0);if(manual.t>=1&&!manual.m){manual.m=1;lineAdd(0,'MANUAL',1)}missionEvent({k:'manual',s:manual.t});
+   if(manual.b>1){vel*=.6;manualEnd('LOOPED OUT! · TOO FAR BACK')}else if(manual.b<-1){vel*=.7;manualEnd('NOSE DOWN! · TOO FAR FORWARD')}
+   else{const th=.3+manual.b*.16,rz=rideMode==='bmx'?-.9:-.65;performer.rotation.x=-th;performer.position.y=-rz*Math.sin(th);performer.position.z=rz*(1-Math.cos(th));meterEl.firstChild.style.top=(50-manual.b*45)+'%'}}}
+ // grinds and drifts keep a line going
+ if(grind){gT+=dt;lineAdd(60*dt,'GRIND',0);if(gT>=1&&!gM){gM=1;lineAdd(0,'GRIND',1)}missionEvent({k:'grind',s:gT})}else{gT=0;gM=0}
+ if(bmxDrift&&!air){dT+=dt;lineAdd(50*dt,'DRIFT',0);if(dT>=1&&!dM){dM=1;lineAdd(0,'DRIFT',1)}missionEvent({k:'drift',s:dT})}else{dT=0;dM=0}
+ if(qpAir&&!prevQp){lineAdd(150,'VERT AIR',1);missionEvent({k:'qp'})}prevQp=qpAir;
+ if(line){if(air||grind||manual||(bmxDrift&&!air)||trickAnim||crashTimer>0)line.idle=0;else{line.idle+=dt;if(line.idle>2.2)lineBank()}}
+ tbAcc+=dt;if(tbAcc<.1)return;tbAcc=0;
+ lineDraw();
+ const pts=scootData().points;if(pts>prevPts){tbProfile.earned=(tbProfile.earned||0)+pts-prevPts;saveProfile()}prevPts=pts;
+ const gs=goalsHere(),dn=tbProfile.missions[tbPlace()]||[];let chip='';if(gs){const i=gs.findIndex((_,j)=>!dn[j]);chip=i<0?'◆ ALL GOALS HERE DONE ✓':'◆ GOAL '+(i+1)+'/'+gs.length+': '+goalText(gs[i])+' · +'+gs[i].r+' TP'}if(goalChip.textContent!==chip)goalChip.textContent=chip;
+ if(TBX.fb&&!boardOn)boardInit();
+ if(bt){if(bt.role==='host'){btHostTick();if(bt&&performance.now()-btPubAt>1000)btPub()}else btJoinTick()}
+ btDraw()}
+const _rideFeelTB=rideFeel;rideFeel=function(dt){_rideFeelTB(dt);try{tbFrame(dt)}catch(e){console.warn(e)}};
+
+// ---- "new version" notice (website): checks every 2 minutes ----
+(function(){const me=((document.querySelector('script[src*="game.js"]')?.getAttribute('src')||'').match(/v=([\w.-]+)/)||[])[1];
+ if(!me||!(location.hostname.endsWith('github.io')||location.hostname==='localhost'))return;let shown=false;
+ const check=()=>fetch('index.html?check=1',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=(t.match(/game\.js\?v=([\w.-]+)/)||[])[1];if(!v||v===me||shown)return;shown=true;
+  const b=document.createElement('button');b.className='tb-update';b.type='button';b.textContent='✨ NEW VERSION OF TRICKBOUND · TAP TO RELOAD';b.onclick=()=>location.replace(location.pathname+'?v='+v+location.hash);document.body.appendChild(b)}).catch(()=>{});
+ setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setTimeout(check,15000)})();
+
+// ================= Cam plant: on the ground (or at a ramp lip) press the left stick down or M =================
+// The rider plants a foot on the ground beside the ride, pushes off it and pops into the air. It counts as a trick.
+// In the air the left stick still does auto-align.
+let plant=null,plantAnim=null,plantAt=-1e9,padL=false;
+const plantLeg=new THREE.Group();plantLeg.position.set(-.34,1.6,-.05);person.add(plantLeg);plantLeg.visible=false;
+{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.19,.15,1,10),pantsMat);leg.position.y=-.5;leg.castShadow=true;plantLeg.add(leg);
+ const shoe=new THREE.Mesh(new THREE.SphereGeometry(.26,12,8),shoeMat);shoe.scale.set(1,.55,1.6);shoe.name='shoe';shoe.castShadow=true;plantLeg.add(shoe)}
+function camPlant(){if(!started||air||grind||crashTimer>0||drawer||parkLoop||specialCourse||spaceTrampoline||plant)return;if(manual)manualEnd('');plant={t:0,ph:'plant'};plantAt=performance.now();frontFoot.visible=false}
+function plantPose(reach,lean){const py=2.65-.8*reach;person.position.y=py;const ang=.55*lean;performer.rotation.z=-.12*lean;const len=Math.max(.6,(py+1.64)/Math.cos(ang)*reach+(1-reach)*.9);
+ plantLeg.visible=reach>.05;plantLeg.rotation.z=-ang;plantLeg.children[0].scale.y=len;plantLeg.children[0].position.y=-len/2;plantLeg.getObjectByName('shoe').position.y=-len}
+function plantEnd(){plant=null;performer.rotation.z=0;plantLeg.visible=false;frontFoot.visible=true;person.position.y=2.65}
+const _alignTB=activateAirAssist;activateAirAssist=function(){if(performance.now()-plantAt<600)return;_alignTB()};
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target instanceof HTMLInputElement))camPlant()});
+function plantTick(dt){
+ const gp=firstPad(),l=!!(gp&&gp.buttons[10]&&gp.buttons[10].pressed),r=!!(gp&&gp.buttons[11]&&gp.buttons[11].pressed);if(l&&!padL&&!r&&!air)camPlant();padL=l;
+ if(!plant)return;if(crashTimer>0){plantEnd();return}plant.t+=dt;
+ if(plant.ph==='plant'){if(air){plantEnd();return}const k=Math.max(0,Math.min(1,plant.t/.12));plantPose(k,k);
+  if(plant.t>=.24){jump();if(!air){plantEnd();return}hopCut=null;vy*=.9;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'pop'};showToast('CAM PLANT! ↗')}}
+ else{const k=Math.max(0,1-plant.t/.22);plantPose(k,k);if(plant.t>=.22||!air)plantEnd()}}
+const _tbFrameP=tbFrame;tbFrame=function(dt){const wasAir=tbWasAir;_tbFrameP(dt);if(air&&!wasAir&&plantAnim){airAnims=[plantAnim];plantAnim=null}try{plantTick(dt)}catch(e){console.warn(e)}};
+
+// ================= Blue Bowl Park: a big kidney bowl with a bump, a street plaza, snake paths and a shade roof =================
+const _trickNameTB=trickName;trickName=function(k,m){return k==='camplant'?'CAM PLANT':_trickNameTB(k,m)};
+parks.push({name:'BLUE BOWL PARK',desc:'Big kidney bowl with a bump · street plaza · flat banks · quarter pipe'});
+TB_GOALS['p:3']=[{k:'trick',t:['camplant'],r:100},{k:'grind',s:2,r:150},{k:'line',n:8000,r:250}];
+const bbWhite=mat(0xeef2f0),bbBlue=mat(0x8ccbd8),bbDeep=mat(0x2f6f8c),bbTan=new THREE.MeshStandardMaterial({color:0xd8c39a,map:groundTexture,roughness:.95}),
+ bbGrass=new THREE.MeshStandardMaterial({color:0x7da56a,map:grassTexture,roughness:1}),bbLeaf=mat(0x4f8a4a),bbTrunk=mat(0x6b5038),bbBldg=mat(0xe3e6e8),bbLedgeMat=mat(0x5f93a8);
+// The kidney bowl: lobes with flat floors, a bump on the floor, blue floor and white walls.
+function blueBowl(lobes,humps){
+ const lobe=(c,px,pz)=>{let d=Math.hypot(px-c.x,pz-c.z);if(d>=c.r)return 0;let flat=c.floor??c.r*.35;if(d<=flat)return -c.depth;let t=(d-flat)/(c.r-flat);return -c.depth*(1-t*t)};
+ const hump=(px,pz)=>{let h=0;for(let u of humps){let d=Math.hypot(px-u.x,pz-u.z);if(d<u.r)h=Math.max(h,u.h*(.5+.5*Math.cos(Math.PI*d/u.r)))}return h};
+ const heightAt=(px,pz)=>{let h=0;for(let c of lobes)h=Math.min(h,lobe(c,px,pz));return h<0?Math.min(0,h+hump(px,pz)):0};
+ parkPits.push(heightAt);
+ let x0=Math.min(...lobes.map(c=>c.x-c.r))-1,x1=Math.max(...lobes.map(c=>c.x+c.r))+1,z0=Math.min(...lobes.map(c=>c.z-c.r))-1,z1=Math.max(...lobes.map(c=>c.z+c.r))+1;
+ parkHoles.push({x0,x1,z0,z1});
+ const before=world.children.length;worldUVGrid(range(x0,x1,.5),range(z0,z1,.5),heightAt,concrete);
+ const m=world.children[before];if(m&&m.geometry){const p=m.geometry.getAttribute('position'),col=[],deep=Math.max(...lobes.map(c=>c.depth)),blue=new THREE.Color(0x8ccbd8),wall=new THREE.Color(0xf3f6f4),tan=new THREE.Color(0xd8c39a);
+  for(let i=0;i<p.count;i++){const y=p.getY(i)-.075,x=p.getX(i),z=p.getZ(i),inside=lobes.some(c=>Math.hypot(x-c.x,z-c.z)<c.r);const k=Math.max(Math.min(1,Math.max(0,(-y/deep-.4)/.25)),Math.min(1,hump(x,z)*3)),c=!inside?tan:wall.clone().lerp(blue,k);col.push(c.r,c.g,c.b)}
+  m.geometry.setAttribute('color',new THREE.Float32BufferAttribute(col,3));m.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});m.receiveShadow=true}
+ for(let c of lobes){let n=128,ok=[];for(let i=0;i<n;i++){let a=i/n*Math.PI*2,px=c.x+Math.cos(a)*c.r,pz=c.z+Math.sin(a)*c.r;ok.push(!lobes.some(o=>o!==c&&Math.hypot(px-o.x,pz-o.z)<o.r-.2))}
+  let start=ok.indexOf(false);if(start<0)start=0;let run=[];const flush=()=>{if(run.length>2){let pts=run.map(a=>new THREE.Vector3(c.x+Math.cos(a)*c.r,.2,c.z+Math.sin(a)*c.r));let tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,ok.every(Boolean)),pts.length*2,.18,6,ok.every(Boolean)),bbDeep);tube.castShadow=true;world.add(tube)}run=[]};
+  for(let k=0;k<=n;k++){let i=(start+k)%n;if(ok[i])run.push(i/n*Math.PI*2+(start+k>=n&&!ok.every(Boolean)?Math.PI*2:0));else flush()}flush()}}
+function bbRecolor(from,m){for(let i=from;i<world.children.length;i++){const o=world.children[i];if(o.isMesh&&o.material===concrete)o.material=m}}
+function bbLedge(x,z,len,rot=0){rail(x,z,len,rot);box(rot?len:.9,1,rot?.9:len,x,.5,z,bbLedgeMat)}
+function bbTree(x,z,s=1){obstacles.push({x,z,w:.9*s,d:.9*s,h:5*s});cyl(.3*s,4*s,x,2*s,z,bbTrunk);for(const [dx,dy,dz,r] of [[0,5,0,2.2],[1.1,4.3,.4,1.6],[-1,4.5,-.5,1.7]]){const l=new THREE.Mesh(new THREE.SphereGeometry(r*s,12,10),bbLeaf);l.position.set(x+dx*s,dy*s,z+dz*s);l.castShadow=true;world.add(l)}}
+// a flat ribbon on the ground (the blue snake paths)
+function bbPath(pts,w,m){for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],len=Math.hypot(bx-ax,bz-az)+w*.5;const s=box(w,.04,len,(ax+bx)/2,.1,(az+bz)/2,m);s.rotation.y=Math.atan2(bx-ax,bz-az);s.castShadow=false}}
+function buildBlueBowl(){world.clear();surfaces=[];obstacles=[];rails=[];specialCourse=null;parkLoop=null;parkPits=[];parkHoles=[];parkKeepPits=[];vertWalls.length=0;
+ // the big kidney bowl (front) with a bump on its floor
+ blueBowl([{x:-14,z:34,r:16,depth:6,floor:7},{x:10,z:28,r:13,depth:5,floor:5},{x:26,z:42,r:10,depth:4,floor:3}],[{x:-15,z:36,r:4.5,h:1.8},{x:12,z:26,r:3,h:1}]);
+ slabWithHoles(460,-.25,.4,bbGrass,11);slabWithHoles(170,0,.15,bbTan,8.5);
+ // white concrete plaza for the street section
+ box(130,.04,58,0,.1,-28,bbWhite).receiveShadow=true;
+ // roll-in deck at the back: start here
+ let c0=world.children.length;platform(0,-62,24,12,7,bbWhite);curvedDrop(0,-44,24,24,7);bbRecolor(c0,bbBlue);coping(0,7.16,-56,24);
+ for(let x of [-12.2,12.2]){box(.35,1,12,x,7.5,-62,bbDeep);obstacles.push({x,z:-62,w:.5,d:12,h:8})}
+ // street: funbox with flat banks, a stair set with a deck, ledges and rails
+ c0=world.children.length;ramp(-42,-4,12,8,2.2);platform(-42,-14,12,12,2.2,bbWhite);ramp(-42,-24,12,8,2.2,true);bbRecolor(c0,bbBlue);
+ c0=world.children.length;ramp(28,-42,14,10,1.8,true);platform(28,-32,14,10,1.8,bbWhite);platform(28,-25.5,14,3,1.2,bbWhite);platform(28,-22.5,14,3,.6,bbWhite);bbRecolor(c0,bbBlue);
+ bbLedge(-20,-20,12);bbLedge(-20,-38,10,Math.PI/2);bbLedge(42,-8,12);rail(10,-14,14);rail(-62,-8,12);
+ // flat-bank hip and the blue "wave" sculpture on the left
+ c0=world.children.length;ramp(-66,-30,12,9,2.5,true);ramp(-66,-48,12,9,2.5);platform(-66,-39,12,9,2.5,bbWhite);bbRecolor(c0,bbBlue);
+ c0=world.children.length;dome(-62,18,7,3.2);dome(52,24,5,2);bbRecolor(c0,bbBlue);
+ {const fin=new THREE.Mesh(new THREE.ConeGeometry(2.6,7,4),bbDeep);fin.position.set(-62,6.6,18);fin.rotation.y=.6;fin.castShadow=true;world.add(fin);obstacles.push({x:-62,z:18,w:2.6,d:2.6,h:9})}
+ // quarter pipe on the right edge (get air off it!)
+ c0=world.children.length;vertWall(66,-6,16,6);bbRecolor(c0,bbBlue);
+ // a little spine at the far left
+ c0=world.children.length;curvedDrop(-40,22,14,12,3,true);curvedDrop(-40,34,14,12,3);bbRecolor(c0,bbBlue);coping(-40,3.15,28,14);
+ // bench ledge beside the bowl
+ bbLedge(40,30,12);
+ // shade roof with blue arches
+ for(const [x,z] of [[44,-46],[60,-46],[44,-34],[60,-34]]){cyl(.3,6,x,3,z,bbDeep);obstacles.push({x,z,w:.7,d:.7,h:6})}
+ {const roof=box(20,.4,16,52,6.2,-40,bbDeep);roof.rotation.z=.08}
+ // snake paths
+ bbPath([[-80,10],[-70,-2],[-56,-6],[-46,4],[-34,2],[-26,-6]],2.4,bbBlue);bbPath([[30,10],[44,6],[56,12],[70,8],[84,14]],2.4,bbBlue);bbPath([[-30,60],[-10,58],[6,64],[24,58],[40,62]],2.2,bbBlue);
+ // grass islands, trees and buildings far away
+ for(const [x,z,w,d] of [[-30,-4,10,4],[18,-4,8,3],[-80,40,14,10]]){const g=box(w,.06,d,x,.11,z,bbGrass);g.castShadow=false}
+ for(const [x,z,s] of [[-90,-60,1.3],[-96,0,1.1],[-88,60,1.2],[90,-70,1.2],[96,-10,1],[92,60,1.3],[-40,80,1],[30,84,1.2],[0,-90,1.3],[-50,-80,1],[50,-84,1.1]])bbTree(x,z,s);
+ for(const [x,z,w,h] of [[-60,-150,30,14],[-20,-160,24,20],[30,-155,34,12],[80,-150,20,18]])box(w,h,14,x,h/2,z,bbBldg);
+ buildParkLoop();
+ buildWaterfallPortal();buildWaterfallCourse();buildTrampolineArena();
+ npcRiders=[];for(let [i,r] of rails.filter(r=>Math.abs(r.x)<90&&Math.abs(r.z)<100).slice(0,3).entries())createGrinder(world,r,i*1.7,i%2?0xe88a9c:0x65bfdb);applySky(3)}
+const _buildParkTB=buildPark;buildPark=function(type){vertWalls.length=0;if(type===3)return buildBlueBowl();return _buildParkTB(type)};
+const _applySkyTB=applySky;applySky=function(t){_applySkyTB(t===3?0:t);if(t===3){scene.fog.color.setHex(0xcfe3ee)}};
+const _resetTB=reset;reset=function(){const r=_resetTB.apply(this,arguments);if(park===3&&!destination&&!specialCourse&&!spaceTrampoline){pos.set(0,7,-62);rider.position.copy(pos);camera.position.set(0,15,-76);camera.lookAt(pos)}return r};
+$('resetBtn').onclick=()=>reset();

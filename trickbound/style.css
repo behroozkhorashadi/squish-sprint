@@ -48,3 +48,19 @@
 .tb-toggle{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));padding:8px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.45);background:rgba(12,37,37,.75);color:#fff;font-weight:800;font-size:9px;font-family:inherit;letter-spacing:.05em;cursor:pointer}
 @media(max-width:600px){.tb-grid,.tb-more{grid-template-columns:repeat(3,minmax(0,74px))}.tb-trick{font-size:8.5px;letter-spacing:0;padding:4px 3px;min-height:38px}.tb-hop{width:72px;height:72px}.tb-stick{width:112px;height:112px}}
 #onlineInfo{display:block;margin-top:4px;color:#9fe8ff;font-size:10px;font-weight:800;letter-spacing:.05em}
+/* goals, lines, manuals, battles, update notice */
+.tb-line{position:fixed;left:50%;top:calc(132px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;min-width:170px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 14px 11px;border-radius:14px;background:rgba(12,37,37,.8);color:#f7f6e9;text-align:center;font-family:"Space Grotesk",system-ui,sans-serif;pointer-events:none;overflow:hidden}
+.tb-line b{font-size:22px;font-weight:800;letter-spacing:.02em}.tb-line em{font-style:normal;color:#d4f66a;font-weight:800;margin-left:8px;font-size:18px}
+.tb-line span{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:#9fe8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-line i{position:absolute;left:0;bottom:0;height:3px;background:#d4f66a}.tb-line.bank b{color:#d4f66a}.tb-line.lost b{color:#ff8a7a}
+.battle-hud{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(78px + env(safe-area-inset-top,0px));z-index:7;width:min(290px,calc(100vw - 32px));box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(12,37,37,.88);color:#f7f6e9;font:700 12px "Space Grotesk",system-ui,sans-serif;letter-spacing:.04em}
+.battle-hud b{display:block;color:#d4f66a;font-size:13px;margin-bottom:4px}.battle-hud .bt-row{display:flex;justify-content:space-between;gap:8px;margin-top:3px}.battle-hud .out{opacity:.45;text-decoration:line-through}
+.battle-hud button{margin:6px 6px 0 0;font:inherit;font-weight:800;padding:6px 10px;border-radius:10px;border:0;background:#d4f66a;color:#10292d;cursor:pointer}
+.manual-meter{position:fixed;left:calc(50% + 120px);top:50%;transform:translateY(-50%);width:12px;height:120px;border-radius:8px;background:linear-gradient(#ff8a7a,#d4f66a 30%,#d4f66a 70%,#ff8a7a);z-index:6;pointer-events:none;opacity:.9}
+.manual-meter i{position:absolute;left:-4px;width:20px;height:4px;margin-top:-2px;border-radius:2px;background:#10292d;top:50%}
+#goalChip{display:block;margin-top:4px;color:#d4f66a;font-size:10px;font-weight:800;letter-spacing:.05em;max-width:min(420px,calc(100vw - 32px))}
+#onlineInfo.locked{cursor:pointer;text-decoration:underline;pointer-events:auto}
+.tb-update{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:14px;border:0;background:#d4f66a;color:#10292d;font:800 12px "Space Grotesk",system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+#tbPw{z-index:60}.pw-card input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #10292d;margin:6px 0}
+.pw-card .pw-msg{min-height:1.2em;color:#c92a5a;font-weight:800}.pw-card .pw-cancel{margin-top:8px;background:transparent;border:0;font:inherit;font-weight:800;cursor:pointer;color:inherit}
+.option.goal{cursor:default}

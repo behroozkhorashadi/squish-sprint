@@ -24,7 +24,7 @@ function combos(){return txt('helpCombos').split('·').map(s=>s.replace(/^\s*(?:
 const MAIN=[['KeyQ',()=>guide('Q')||'tailwhip'],['KeyE',()=>guide('E')||'barspin'],['KeyX',()=>txt('helpFlip')||'backflip'],
   ['KeyZ',()=>'180'],['KeyC',()=>'360'],['KeyB',()=>guide('B')||txt('primaryTrick')]];
 const MORE=[['KeyV',()=>guide('V')||'kickless'],['KeyH',()=>txt('specialUp')],['KeyN',()=>txt('specialBoth')],['KeyT',()=>txt('downHint')],
-  ['KeyF',()=>txt('helpLeft')],['KeyG',()=>txt('helpRight')],
+  ['KeyM',()=>'cam plant'],['KeyF',()=>txt('helpLeft')],['KeyG',()=>txt('helpRight')],
   [['KeyB','KeyQ'],()=>combos()[0]||'buttercup'],[['KeyQ','KeyE','KeyZ'],()=>combos()[1]||'superman'],[['KeyQ','KeyE','KeyZ','KeyB'],()=>combos()[2]||'free willy']];
 function makeBtn(box,[code,name]){const b=document.createElement('button');b.type='button';b.className='tb-trick'+(Array.isArray(code)?' combo':'');
   b.addEventListener('pointerdown',e=>{e.preventDefault();const cs=[].concat(code);cs.forEach(down);setTimeout(()=>cs.forEach(up),90);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),180);});

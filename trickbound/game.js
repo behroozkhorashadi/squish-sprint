@@ -108,8 +108,9 @@ function fullPipe(x,z,r,len){let shell=new THREE.Mesh(new THREE.CylinderGeometry
  for(let side of [-1,1])obstacles.push({x:x+side*(r+.25),z,w:.5,d:len,h:r*2+1})}
 // A smooth concrete dome you can roll up and over.
 function dome(x,z,r,h){let pts=[];for(let i=0;i<=24;i++){let d=r*i/24;pts.push(new THREE.Vector2(d,h*(.5+.5*Math.cos(Math.PI*d/r))))}pts.reverse();let g=new THREE.LatheGeometry(pts,48);addSurfaceUV(g);let m=new THREE.Mesh(g,concrete);m.position.set(x,.07,z);m.castShadow=true;m.receiveShadow=true;world.add(m);surfaces.push((px,pz)=>{let d=Math.hypot(px-x,pz-z);return d<r?h*(.5+.5*Math.cos(Math.PI*d/r)):0})}
+const vertWalls=[];
 // A tall vert wall: a big transition up to a deck, with a fin wall standing behind it.
-function vertWall(x,z,w,h){curvedDrop(x,z,w,12,h);platform(x,z-8,w,4,h,concrete);coping(x,h+.16,z-6,w);box(w,5,1,x,h+2.5,z-9.6,concrete);obstacles.push({x,z:z-9.6,w,d:1,h:h+5})}
+function vertWall(x,z,w,h){vertWalls.push({x,w,h,lip:z-6});curvedDrop(x,z,w,12,h);platform(x,z-8,w,4,h,concrete);coping(x,h+.16,z-6,w);box(w,5,1,x,h+2.5,z-9.6,concrete);obstacles.push({x,z:z-9.6,w,d:1,h:h+5})}
 function railing(x0,z0,x1,z1){let len=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(len/2.5)),g=new THREE.Group();g.position.set(x0,0,z0);g.rotation.y=Math.atan2(x1-x0,z1-z0);world.add(g);for(let i=0;i<=n;i++)cyl(.06,1.1,0,.55,len*i/n,plazaRail,g);for(let y of [1.1,.6]){let bar=cyl(.05,len,0,y,len/2,plazaRail,g);bar.rotation.x=Math.PI/2}}
 function palm(x,z,scale=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.36*scale,7*scale,8),palmTrunk);trunk.position.set(x,3.5*scale,z);trunk.rotation.z=(Math.sin(x*3.1+z)*.12);trunk.castShadow=true;world.add(trunk);let top=new THREE.Vector3(x-Math.sin(trunk.rotation.z)*3.5*scale,7*scale,z);
  for(let i=0;i<9;i++){let a=i/9*Math.PI*2,leaf=new THREE.Mesh(new THREE.PlaneGeometry(.9*scale,4.2*scale),palmLeaf),pivot=new THREE.Group();pivot.position.copy(top);pivot.rotation.y=a;world.add(pivot);leaf.position.set(0,0,2*scale);leaf.rotation.x=-Math.PI/2+.55;leaf.castShadow=true;pivot.add(leaf)}}
@@ -527,6 +528,7 @@ function crashTumble(dt){
 }
 // Body: sink into landings like knees bending, and lean into turns.
 function rideFeel(dt){
+ quarterPipe(dt);
  applyExtra();
  landSquatV+=(-70*landSquat-11*landSquatV)*dt;landSquat+=landSquatV*dt;if(Math.abs(landSquat)<1e-4&&Math.abs(landSquatV)<1e-3){landSquat=0;landSquatV=0}
  rider.position.y-=THREE.MathUtils.clamp(landSquat,-.15,.45);
@@ -571,3 +573,26 @@ function applyExtra(){const a=trickAnim;if(!a||!a.extra||a.extraFor!==a.kind)ret
  else if(a.extra==='barspin'){if(m==='scooter')bars.rotation.y=t*Math.PI*2;else if(m==='bmx')bikeBars.rotation.y=t*Math.PI*2;else boardDeck.rotation.y=t*Math.PI}
  else if(a.extra==='kickless'){if(m==='scooter')deckPivot.rotation.y=-ang*Math.PI*.85;else if(m==='bmx')bike.rotation.z=ang*.7;else boardDeck.rotation.z=-t*Math.PI*2}
  else if(a.extra==='flip')rider.rotation.x=t*Math.PI*2}
+// ================= Vert wall works like a half pipe =================
+// Ride up to the coping fast enough and you go straight up, turn around in the air, and drop back in down the ramp.
+let qpAir=null,qpPrevAir=false,qpVy=0;
+function quarterPipe(dt){
+ if(!started||destination||specialCourse||parkLoop||grind||crashTimer>0){qpAir=null;qpPrevAir=air;return}
+ const towardWall=-(Math.cos(heading)*vel+driftZ);
+ if(!qpAir&&(!air||!qpPrevAir)&&towardWall>3){
+  for(const w of vertWalls){
+   if(Math.abs(pos.x-w.x)>w.w/2-.3||pos.z>w.lip+1.6||pos.z<w.lip-1.2||pos.y<w.h-2.5)continue;
+   // launch: straight up, a little back over the ramp so you come down on it
+   if(!air){clearCombo();spinTotal=0;tiltUsed=false;autoAlign=false;airPitch=rider.rotation.x}
+   air=true;vy=Math.min(24,Math.max(7,towardWall*.95));vel=0;driftX=0;driftZ=1.1;pos.z=Math.max(pos.z,w.lip+.35);pos.y=Math.max(pos.y,ground(pos.x,pos.z));
+   const steer=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+   qpAir={left:Math.PI,dir:steer<0?1:-1,rate:Math.PI/Math.max(.35,.75*2*vy/physicsGravity())};
+   showToast('AIR! ↑');break;
+  }
+ }
+ if(qpAir){
+  if(air){qpVy=vy;const step=Math.min(qpAir.left,qpAir.rate*dt);heading+=qpAir.dir*step;qpAir.left-=step}
+  else{heading+=qpAir.dir*qpAir.left;const speed=Math.abs(qpVy)*.8;if(crashTimer<=0)vel=speed*(Math.cos(heading)>=0?1:-1);qpAir=null}
+ }
+ qpPrevAir=air;
+}

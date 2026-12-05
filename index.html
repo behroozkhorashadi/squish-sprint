@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796352120"></script>
-<script src="net.js?v=1796352120"></script>
+<script src="firebase-config.js?v=1796491169"></script>
+<script src="net.js?v=1796491169"></script>
 </head>
 <body>
 
@@ -2583,7 +2583,7 @@ function renderRoom(){const now=gid('roomNow'),go=gid('roomLeave');if(!now)retur
 // ---- friends ----
 let friends={};try{friends=JSON.parse(localStorage.getItem('ss-friends')||'{}')||{};if(typeof friends!=='object'||Array.isArray(friends))friends={};}catch(e){friends={};}
 function saveFriends(){try{localStorage.setItem('ss-friends',JSON.stringify(friends));}catch(e){}}
-function onlinePeople(){if(!rawRoom)return [];const seen=new Map();for(const p of rawRoom.peers()){if(p.sameTab||p.kind!=='viewer'||!p.by||p.by===myUserId)continue;const pr=p.presence||{};
+function onlinePeople(){if(!rawRoom)return [];const seen=new Map();for(const p of rawRoom.peers()){if(p.sameTab||p.kind!=='viewer'||!p.by||p.by===myUserId)continue;const pr=p.presence||{};if(pr.tb===1)continue;
     seen.set(p.by,{by:p.by,n:typeof pr.n==='string'&&pr.n.trim()?pr.n.slice(0,14):'Player',rm:roomOf(p),g:pr.g===1});}return [...seen.values()];}
 let frSig='',frAt=0;
 function renderFriends(force){const box=gid('friendList');if(!box||!launched2())return;const now=performance.now();if(!force&&now-frAt<1500)return;frAt=now;

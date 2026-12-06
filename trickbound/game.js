@@ -849,7 +849,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','PRO TRICKS: tap + (Plus) to switch every trick button to its pro version, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','PRO TRICKS: tap + (Plus) or the PRO button to switch every trick button to its pro version and jump higher, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -1140,3 +1140,5 @@ const proBtn=document.createElement('button');proBtn.id='proBtn';proBtn.type='bu
 function proBtnLabel(){proBtn.innerHTML=proMode?'★ <span>PRO: ON</span>':'☆ <span>PRO: OFF</span>';proBtn.classList.toggle('on',proMode);proBtn.setAttribute('aria-pressed',String(proMode))}
 proBtn.onclick=()=>{setProMode(!proMode);proBtn.blur()};proBtnLabel();
 {const acts=document.querySelector('#hud .actions'),gb=$('goalsBtn');if(acts){if(gb)gb.after(proBtn);else acts.prepend(proBtn)}}
+// Pro mode: bigger jumps (about 70% higher), so the big tricks have room
+const _jumpProBig=jump;jump=function(){const was=air;_jumpProBig();if(proMode&&!was&&air&&!spaceTrampoline&&!wardrobe.wings){vy*=1.3;if(hopCut)hopCut.cut*=1.3}};

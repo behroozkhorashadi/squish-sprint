@@ -1123,7 +1123,7 @@ tbLanded=function(q,tr,c){_tbLandedPro(q,tr,c);const now=linkClock;
 const _tbFramePro=tbFrame;
 tbFrame=function(dt){_tbFramePro(dt);linkClock+=dt;try{proPose();
   if(air&&!linkWasAir){linkArmed=linkClock-lastLandAt<1;if(!linkArmed)linkChain=0}linkWasAir=air;if(crashTimer>0){linkChain=0;linkArmed=false}
-  const gp=firstPad(),b=!!(gp&&gp.buttons[bindings.hop]&&gp.buttons[bindings.hop].pressed);if(b&&!padBPro&&(padHeld(8)||proMode)&&air){if(padHeld(8))minusUsed=true;proTrick('dfront')}padBPro=b}catch(e){console.warn(e)}};
+  const gp=firstPad(),b=!!(gp&&gp.buttons[bindings.hop]&&gp.buttons[bindings.hop].pressed);if(b&&!padBPro&&padHeld(8)&&air){if(padHeld(8))minusUsed=true;proTrick('dfront')}padBPro=b}catch(e){console.warn(e)}};
 const _resetPro=reset;reset=function(){lastLandAt=-9;linkChain=0;linkArmed=false;return _resetPro.apply(this,arguments)};
 
 // ================= Pro mode: tap + (Plus) to switch all trick buttons to pro tricks, tap again for basic. Hold + to reset. =================

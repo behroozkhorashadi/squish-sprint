@@ -13,9 +13,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1796512601"></script>
-<script src="net.js?v=1796512601"></script>
-<script>window.SS_BUILD="1796512601";</script>
+<script src="firebase-config.js?v=1796601057"></script>
+<script src="net.js?v=1796601057"></script>
+<script>window.SS_BUILD="1796601057";</script>
 </head>
 <body>
 
@@ -342,7 +342,7 @@ function sawWarn(s,t){return !!s.warn&&s.warn.some(w=>t>=w[0]&&t<w[1]);}
 function sawPos(s,t){if(s.t0&&t<s.t0)return null;if(s.kf)return sawKf(s,t);if(s.h){const k=.5-.5*Math.cos(Math.PI*2*(t/s.per+s.ph));return {x:s.x0+(s.x1-s.x0)*k+.5,y:s.y};}return {x:s.x+.5,y:sawY(s,t)};}
 function newPlayer(L,off){const c=L.cps[0];return {x:c.x+(off||0),y:c.y-P.h,vx:0,vy:0,ground:false,wall:0,coy:0,jb:0,jh:false,cp:0,dead:false,dt:0,fin:false,face:1,bounced:false,canDash:true,dashLeft:1,dcd:0,dashT:0,dh:false,boost:0,mods:null};}
 function kill(p,ev,hard){if(!hard&&p.inv>0)return;if(!hard&&p.shield>0){p.shield=0;p.inv=1;p.vy=-16;p.ground=false;ev&&ev.push('shield');return;}p.dead=true;p.dt=.7*(p.mods||NOMOD).respawn;p.dashT=0;ev&&ev.push('die');}
-function respawn(p,L){p.cr=null;const c=L.cps[p.cp]||L.cps[0];p.x=c.x+.15;p.y=c.y-P.h;p.vx=p.vy=0;p.dead=false;p.ground=false;p.wall=0;p.jb=0;p.dashT=0;p.dashLeft=(p.mods||NOMOD).dashes;p.canDash=true;p.boost=0;p.shield=0;p.mega=0;p.slip=0;if(L.chase)chaseSafe(p,L);}
+function respawn(p,L){p.cr=null;const c=L.cps[p.cp]||L.cps[0];p.x=c.x+.15;p.y=c.y-P.h;p.vx=p.vy=0;p.dead=false;p.ground=false;p.wall=0;p.jb=0;p.dashT=0;p.dashLeft=(p.mods||NOMOD).dashes;p.canDash=true;p.boost=0;p.shield=0;p.mega=0;p.slip=0;p.bouncy=0;if(L.chase)chaseSafe(p,L);}
 function step(p,inp,L,dt,ev){stepP=p;
   if(p.dead){if(p.out)return;p.dt-=dt;if(p.dt<=0){respawn(p,L);ev&&ev.push('spawn');}return;}
   const dir=p.fin?0:(inp.r?1:0)-(inp.l?1:0);
@@ -383,6 +383,7 @@ function step(p,inp,L,dt,ev){stepP=p;
     const launch=lp&&lp===cols; // only when fully over the launch pad
     if(hit){p.y=cy-P.h;if(launch){p.vy=-41;p.vx=0;p.bounced=true;ev&&ev.push('launch');}
       else if(b){p.vy=-P.bounceV;p.bounced=true;p.dashLeft=M.dashes;p.canDash=true;ev&&ev.push('bounce');}
+      else if(p.bouncy>0&&p.vy>7&&!sp&&!p.fin){p.vy=-Math.min(P.bounceV,p.vy*.85);p.bounced=true;ev&&ev.push('bounce');}
       else{if(!was&&p.vy>9)ev&&ev.push('land');p.vy=0;p.ground=true;p.bounced=false;if(sp){if(p.boost<=0)ev&&ev.push('boost');p.boost=.7;}}}}
   else if(p.vy<0){const cy=Math.floor(p.y);for(let x=x0;x<=x1;x++)if(solid(L,x,cy)){p.y=cy+1;p.vy=0;break;}}
   if(L.dplats&&p.vy>=0&&!p.ground)dplatLand(p,L,prevB,dt,ev);if(L.nx&&p.ground)feetCrumble(p,L);
@@ -1070,11 +1071,17 @@ function drawSaws(){
     ctx.fillStyle='#ff5d8f';ctx.beginPath();ctx.arc(0,0,r*.38,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='#26203f';ctx.beginPath();ctx.arc(0,0,r*.12,0,7);ctx.fill();ctx.restore();ctx.globalAlpha=1;}
 }
+/* jelly wobble: a blob squashes when it lands and stretches when it jumps, then wobbles back */
+const JELLY=new Map();
+function jellySpring(k,ground,vy){let s=JELLY.get(k);if(!s){s={g:ground,vy:0,x:0,v:0,t:tNow};JELLY.set(k,s);}const dt=Math.min(.05,Math.max(0,tNow-s.t));s.t=tNow;
+  if(ground&&!s.g&&s.vy>5)s.v+=Math.min(9,s.vy*.4);else if(!ground&&s.g&&vy<-5)s.v-=4;
+  s.g=ground;s.vy=vy;s.v+=(-260*s.x-11*s.v)*dt;s.x=Math.max(-.25,Math.min(.3,s.x+s.v*dt));return s.x;}
 function drawBlob(x,y,vx,vy,ground,face,color,name,isMe,seed,fin,look){
   const sx0=(x-cam.x)*TS,sy0=(y-cam.y)*TS;if(sx0<-TS*2||sx0>VW+TS*2)return;
   look=withBuiltIns(look||{hat:"none",face:"none",top:"none",skin:"classic"});
   const sq=Math.max(-.22,Math.min(.25,-vy*.012)),wob=ground&&Math.abs(vx)>1?Math.sin(tNow*22+seed)*.05:0;
-  const w=P.w*TS*1.08*(1-sq*.8+wob),h=P.h*TS*(1+sq-wob);
+  const js=jellySpring(seed+'|'+name,ground,vy);
+  const w=P.w*TS*1.08*(1-sq*.8+wob)*(1+js*.8),h=P.h*TS*(1+sq-wob)*(1-js);
   ctx.save();ctx.translate(sx0+P.w*TS/2,sy0+P.h*TS);
   const riding=race&&race.wheels&&race.mode==='race'&&curLv==='race';
   if(riding){drawRide(ctx,look.ride,w,face,x,false);ctx.translate(0,-TS*.16);}
@@ -2049,15 +2056,15 @@ function weekendEvent(){if(!launched())return null;const d=new Date(),day=d.getD
   const wk=Math.floor((d.getTime()-d.getTimezoneOffset()*60000-4*864e5)/(7*864e5));return ['lowg','wheels','coins2'][((wk%3)+3)%3];}
 
 /* ---- power-up boxes (race, wheels and relay rounds) ---- */
-const POWERS=[{k:'speed',name:'Speed Boost',icon:'⚡',w:30},{k:'shield',name:'Shield',icon:'🛡️',w:25},{k:'mega',name:'Giant Jump',icon:'🦘',w:25},{k:'rocket',name:'Rocket',icon:'🚀',w:15,l2:1},{k:'ghost',name:'Ghost Mode',icon:'👻',w:15,l2:1},{k:'banana',name:'Banana Peel',icon:'🍌',w:20}];
+const POWERS=[{k:'speed',name:'Speed Boost',icon:'⚡',w:30},{k:'shield',name:'Shield',icon:'🛡️',w:25},{k:'mega',name:'Giant Jump',icon:'🦘',w:25},{k:'rocket',name:'Rocket',icon:'🚀',w:15,l2:1},{k:'ghost',name:'Ghost Mode',icon:'👻',w:15,l2:1},{k:'banana',name:'Banana Peel',icon:'🍌',w:20},{k:'bouncy',name:'Super Bounce',icon:'🫧',w:20}];
 function placeBoxes(L,seed){const r=rng(seed^0x77aa33),out=[];
   for(let x=24;x<L.finishX-12;x+=22+Math.floor(r()*12)){
     for(let y=2;y<L.H-1;y++){const v=tile(L,x,y);if(v===T.K||v===T.KD||v===T.F||v===T.C)break;
       if(solidV(v)||v===T.CL){if(y>=5&&!tile(L,x,y-1)&&!tile(L,x,y-2)&&!tile(L,x,y-3))out.push({x:x+.5,y:y-1.7});break;}}}
   return out;}
 function randPower(bot,behind){const b=behind||0,wt=p=>p.w*(p.k==='banana'?1-.7*b:1+2*b);const list=POWERS.filter(p=>(!bot||p.k!=='banana')&&(!p.l2||launched2())),tot=list.reduce((a,p)=>a+wt(p),0);let x=Math.random()*tot;for(const p of list){x-=wt(p);if(x<0)return p;}return list[0];}
-function givePower(p,pw){if(pw.k==='rocket'){p.vy=-15;p.vx=(p.face||1)*15;p.boost=1.5;p.ground=false;p.dashT=0;return;}if(pw.k==='ghost'){p.inv=4;return;}if(pw.k==='speed')p.boost=2.5;else if(pw.k==='shield')p.shield=8;else if(pw.k==='mega')p.mega=8;}
-function tickFx(p,dt){if(p.shield>0)p.shield-=dt;if(p.inv>0)p.inv-=dt;if(p.mega>0)p.mega-=dt;if(p.slip>0)p.slip-=dt;if(p.bumpT>0)p.bumpT-=dt;if(p.pcd>0)p.pcd-=dt;if(p.punchT>0)p.punchT-=dt;}
+function givePower(p,pw){if(pw.k==='rocket'){p.vy=-15;p.vx=(p.face||1)*15;p.boost=1.5;p.ground=false;p.dashT=0;return;}if(pw.k==='ghost'){p.inv=4;return;}if(pw.k==='speed')p.boost=2.5;else if(pw.k==='shield')p.shield=8;else if(pw.k==='mega')p.mega=8;else if(pw.k==='bouncy')p.bouncy=8;}
+function tickFx(p,dt){if(p.shield>0)p.shield-=dt;if(p.bouncy>0)p.bouncy-=dt;if(p.inv>0)p.inv-=dt;if(p.mega>0)p.mega-=dt;if(p.slip>0)p.slip-=dt;if(p.bumpT>0)p.bumpT-=dt;if(p.pcd>0)p.pcd-=dt;if(p.punchT>0)p.punchT-=dt;}
 function boxGrab(p,taken,now){if(!L||!L.boxes)return null;const cx=p.x+P.w/2,cy=p.y+P.h/2;
   for(let i=0;i<L.boxes.length;i++){const b=L.boxes[i];if((taken[i]||0)>now)continue;if(Math.abs(b.x-cx)<.85&&Math.abs(b.y-cy)<.9){taken[i]=now+4000;return i;}}return null;}
 let myBoxTaken={},myBananas=[],bananaSeen=new Set(),myPower=null;
@@ -2966,7 +2973,7 @@ function v68Build(){if(v68Built||!gid('dailyList')||!gid('galCard'))return;v68Bu
 function v68Panels(){v68Build();if(launched3())contestInit();const tb=gid('edTest');if(tb)tb.hidden=!launched3();renderAdvent();renderContest();}
 
 /* ================= v69 (10 PM Dec 1): more secret portals + knock to open the secret door ================= */
-NEWS3.unshift('🌀 2 more secret portals in every race! Look for sparkles in the sky','🚪 No keyboard? Dash into the secret door 3 times to knock it open');
+NEWS3.unshift('🫧 New power-up: Super Bounce! Every landing bounces you back up for 8 seconds','🍮 Jelly wobble: blobs squash when they land and wobble back','🔁 Swap coins with Trickbound in the Trickbound shop (1 coin = 2 TP)');NEWS3.unshift('🌀 2 more secret portals in every race! Look for sparkles in the sky','🚪 No keyboard? Dash into the secret door 3 times to knock it open');
 TR3.push(['portal10','🌀','Portal Hunter','Use 10 secret portals','portals',10,300]);
 // Invisible cloud stairs lead up to a floating portal that warps you ahead to a later checkpoint.
 function addSecrets(L){if(!L||L.custom||!L.cps||!L.seed)return;const r=rng((L.seed^0x5ec2e7)>>>0),W=L.W,top=x=>{for(let y=0;y<L.H;y++)if(tile(L,x,y))return y;return L.H;};

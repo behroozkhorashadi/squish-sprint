@@ -9,9 +9,10 @@ let hidden=false;try{hidden=localStorage.getItem('tbButtonsHidden')==='1';}catch
 const root=document.createElement('div');root.id='tbTouch';root.innerHTML=`
 <div class="tb-stick" id="tbStick" aria-label="Joystick: push and steer"><div class="tb-knob" id="tbKnob"></div></div>
 <div class="tb-right">
+  <div class="tb-more hidden" id="tbPro"></div>
   <div class="tb-more hidden" id="tbMore"></div>
   <div class="tb-grid" id="tbMain"></div>
-  <div class="tb-row"><button type="button" class="tb-more-btn" id="tbMoreBtn">MORE ▴</button><button type="button" class="tb-hop" id="tbHop">HOP</button></div>
+  <div class="tb-row"><button type="button" class="tb-more-btn" id="tbMoreBtn">MORE ▴</button><button type="button" class="tb-more-btn" id="tbProBtn">PRO ★</button><button type="button" class="tb-hop" id="tbHop">HOP</button></div>
 </div>
 <button type="button" class="tb-toggle" id="tbToggle"></button>`;
 document.body.appendChild(root);
@@ -29,12 +30,14 @@ const MORE=[['KeyV',()=>guide('V')||'kickless'],['KeyH',()=>txt('specialUp')],['
 function makeBtn(box,[code,name]){const b=document.createElement('button');b.type='button';b.className='tb-trick'+(Array.isArray(code)?' combo':'');
   b.addEventListener('pointerdown',e=>{e.preventDefault();const cs=[].concat(code);cs.forEach(down);setTimeout(()=>cs.forEach(up),90);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),180);});
   b.addEventListener('click',e=>e.preventDefault());box.appendChild(b);return [b,name];}
-const labels=[...MAIN.map(t=>makeBtn($('tbMain'),t)),...MORE.map(t=>makeBtn($('tbMore'),t))];
+const PRO=[["Digit1",()=>"double backflip"],["Digit2",()=>"double flair"],["Digit3",()=>"1080"],["Digit4",()=>"backflip triple whip"],["Digit5",()=>"720 double barspin"],["Digit6",()=>"front flip"],["Digit7",()=>"cash roll"],["Digit8",()=>"double front flip"]];
+const labels=[...MAIN.map(t=>makeBtn($('tbMain'),t)),...MORE.map(t=>makeBtn($('tbMore'),t)),...PRO.map(t=>makeBtn($('tbPro'),t))];
 function relabel(){for(const [b,name] of labels){const t=(name()||'').toUpperCase();if(b.textContent!==t)b.textContent=t;}}
 
 // HOP: hold to fly when you have wings
 const hop=$('tbHop');hop.addEventListener('pointerdown',e=>{e.preventDefault();try{hop.setPointerCapture(e.pointerId);}catch(_){}down('Space');hop.classList.add('hit');});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])hop.addEventListener(ev,()=>{up('Space');hop.classList.remove('hit');});
+$('tbProBtn').onclick=()=>{const m=$('tbPro');m.classList.toggle('hidden');$('tbProBtn').textContent=m.classList.contains('hidden')?'PRO ★':'PRO ▾';};
 $('tbMoreBtn').onclick=()=>{const m=$('tbMore');m.classList.toggle('hidden');$('tbMoreBtn').textContent=m.classList.contains('hidden')?'MORE ▴':'LESS ▾';};
 
 // joystick: up pushes, down brakes, left/right steer

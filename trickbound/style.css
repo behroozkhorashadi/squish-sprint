@@ -64,3 +64,4 @@
 #tbPw{z-index:60}.pw-card input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #10292d;margin:6px 0}
 .pw-card .pw-msg{min-height:1.2em;color:#c92a5a;font-weight:800}.pw-card .pw-cancel{margin-top:8px;background:transparent;border:0;font:inherit;font-weight:800;cursor:pointer;color:inherit}
 .option.goal{cursor:default}
+.pro-badge{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:20px;background:#d4f66a;color:#10292d;font:800 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.1em;pointer-events:none;box-shadow:0 2px 10px #0006}

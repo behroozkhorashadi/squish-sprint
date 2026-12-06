@@ -443,7 +443,7 @@ let last=performance.now(),prevButtons=[],pendingStickAlign=0,pendingStickCamera
  pos.x=THREE.MathUtils.clamp(pos.x+(Math.sin(heading)*vel+driftX)*dt,spaceTrampoline?2901:-200,spaceTrampoline?3099:200);pos.z=THREE.MathUtils.clamp(pos.z+(Math.cos(heading)*vel+driftZ)*dt,spaceTrampoline?-99:-200,spaceTrampoline?99:200);
  if(!air||pos.y<-.3)bowlWallBounce(oldX,oldZ);
  let floor=ground(pos.x,pos.z), rise=floor-oldY,railHit=null;
- if(air&&vy<=0){let after=oldPosY+vy*dt-currentGravity()*.5*dt*dt;for(let rail of (destination?cosmosRails:rails)){let hit=railLanding(rail,pos.x,pos.z,oldPosY,after,Math.sin(heading)*vel+driftX,Math.cos(heading)*vel+driftZ);if(hit){railHit={rail,...hit};break}}}
+ if(air&&vy<=0&&!(railBlock>0)){let after=oldPosY+vy*dt-currentGravity()*.5*dt*dt;for(let rail of (destination?cosmosRails:rails)){let hit=railLanding(rail,pos.x,pos.z,oldPosY,after,Math.sin(heading)*vel+driftX,Math.cos(heading)*vel+driftZ);if(hit){railHit={rail,...hit};break}}}
  if(railHit){let progress=trickAnim?Math.min(1,trickAnim.time/trickAnim.duration):null;let quality=(spinTotal||tiltUsed)?landingQuality(progress,0):'clean';if(quality==='crash'){crash()}else{if(trickAnim){if((trickAnim.kind==='turn'||(rideMode==='scooter'&&trickAnim.kind==='dpadRight'))){let rotated=rotateHalfTurn(heading,vel);heading=rotated.heading;vel=rotated.velocity;fakie=!fakie}trickAnim=null;performer.rotation.set(0,0,0);person.rotation.x=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.x=0;deckPivot.rotation.y=0;bars.rotation.y=0;resetVehiclePose()}grind=railHit;vel=Math.max(5,Math.abs(vel));fakie=false;grind.v=vel;driftX=0;driftZ=0;let point=railPoint(grind.rail,grind.along);pos.x=point.x;pos.z=point.z;pos.y=.79;vy=0;air=false;if(quality==='sketchy')react('sketchy');else if(spinTotal)react('happy');if(spinTotal)scootPlayerLanded();let landedTricks=spinTotal,landedCombo=comboCount;spinTotal=0;tiltUsed=false;autoAlign=false;clearCombo();showToast(quality==='sketchy'?'SKETCHY GRIND!':'GRIND!  ·  HOP TO EXIT');if(landedTricks)awardTrickPoints(quality,landedTricks,landedCombo)}}
  else{
  let midFloor=ground((oldX+pos.x)/2,(oldZ+pos.z)/2);let blocked=rise>1&&floor>oldPosY+1&&Math.max(midFloor-oldY,floor-midFloor)>1;
@@ -849,7 +849,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','INJURIES: fall from too high and you might break something. You ride slower until you heal with medkits (40 TP each): tap ✚ HEAL, press H, or hold − and press D-pad down. CAN PLANT ON THE LIP: ride up a ramp and press B (or the can plant button) at the top to plant on the deck and drop back in.');add('p','binding-note','PRO TRICKS: tap + (Plus) or the PRO button to switch every trick button to its pro version and jump higher, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','GRINDS: land on a rail holding nothing for a FEEBLE, up for a 50-50, down for a SMITH, or left or right for a CROOKED. Steer left and right to keep the balance bar in the middle. S.K.A.T.E.: tap the S.K.A.T.E. button to play against a bot. DAILY GOALS are in GOALS. The SHOP can swap TP for Squish Sprint coins (2 TP = 1 coin). Tap SOUND to make it quiet or mute it. INJURIES: fall from too high and you might break something. You ride slower until you heal with medkits (40 TP each): tap ✚ HEAL, press H, or hold − and press D-pad down. CAN PLANT ON THE LIP: ride up a ramp and press B (or the can plant button) at the top to plant on the deck and drop back in.');add('p','binding-note','PRO TRICKS: tap + (Plus) or the PRO button to switch every trick button to its pro version and jump higher, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -1259,12 +1259,12 @@ let shakeAmt=0;function shake(a){shakeAmt=Math.max(shakeAmt,a)}
 let sfx=null;
 function sfxStart(){if(sfx)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ctx=new A(),len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
   let b=0;for(let i=0;i<len;i++){b=.97*b+.03*(Math.random()*2-1);d[i]=b*4+(Math.random()*2-1)*.15}
-  const mk=(f,q)=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=ctx.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(ctx.destination);s.start();return {fl,g}};
+  const mk=(f,q)=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=ctx.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(sfxOut(ctx));s.start();return {fl,g}};
   sfx={ctx,buf,roll:mk(380,.8),grind:mk(2600,3)}}catch(e){sfx=null}}
 addEventListener('pointerdown',sfxStart);addEventListener('keydown',sfxStart);
 document.addEventListener('visibilitychange',()=>{if(!sfx)return;if(document.hidden)sfx.ctx.suspend().catch(()=>{});else sfx.ctx.resume().catch(()=>{})});
 function thud(a){if(!sfx||a<.05)return;try{const c=sfx.ctx,s=c.createBufferSource();s.buffer=sfx.buf;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=180+a*220;const g=c.createGain(),t=c.currentTime;
- g.gain.setValueAtTime(Math.min(.9,a*.8),t);g.gain.exponentialRampToValueAtTime(.001,t+.25+a*.2);s.connect(f).connect(g).connect(c.destination);s.start(t,Math.random());s.stop(t+.6)}catch(e){}}
+ g.gain.setValueAtTime(Math.min(.9,a*.8),t);g.gain.exponentialRampToValueAtTime(.001,t+.25+a*.2);s.connect(f).connect(g).connect(sfxOut(c));s.start(t,Math.random());s.stop(t+.6)}catch(e){}}
 function sfxTick(){if(!sfx)return;const c=sfx.ctx,t=c.currentTime,sp=Math.abs(vel);
  const rolling=started&&!drawer&&!air&&!grind&&crashTimer<=0&&!(plant&&plant.ph==='drop');
  sfx.roll.g.gain.setTargetAtTime(rolling?Math.min(.16,sp*.007):0,t,.06);sfx.roll.fl.frequency.setTargetAtTime(260+sp*22,t,.1);
@@ -1282,13 +1282,138 @@ const _tbFrameInj=tbFrame;tbFrame=function(dt){const wasAir=injAir,fallV=injFall
  try{sfxTick()}catch(e){}};
 healthHud();
 
-// ================= Feeble grinds: the ride sits across the rail at an angle, and you only ever grind forwards =================
-// The back of the ride is on the rail and the front hangs over the far side, the way a real feeble looks.
-// On the rail you can't push or roll backwards: the rail slowly scrubs your speed, and when it runs out you drop off.
-let fbK=0,fbSide=1,fbPrevHeading=0,fbLast=null;
-const _tbFrameFb=tbFrame;tbFrame=function(dt){_tbFrameFb(dt);try{
- if(grind&&grind!==fbLast){const d=Math.atan2(Math.sin(fbPrevHeading-heading),Math.cos(fbPrevHeading-heading));fbSide=d>=0?1:-1;if(Math.abs(d)<.05)fbSide=Math.random()<.5?-1:1;showToast(rideMode==='skateboard'?'FEEBLE GRIND!':rideMode==='bmx'?'FEEBLE (PEG) GRIND!':'FEEBLE GRIND!  ·  HOP TO EXIT')}
- fbLast=grind;if(!grind)fbPrevHeading=heading;
- fbK+=((grind&&crashTimer<=0?1:0)-fbK)*(1-Math.exp(-14*dt));if(fbK<.002){fbK=0;return}
- const k=fbK;rider.rotation.y+=fbSide*.62*k;rider.rotation.z=-fbSide*.1*k;if(!trickAnim&&!plant)performer.rotation.z=fbSide*.14*k;
+// ================= Grinds: four kinds, and you have to keep your balance =================
+// Hold a direction as you land on a rail to pick the grind:
+//   nothing (or the way you're going) = FEEBLE, up = 50-50, down = SMITH, left or right = CROOKED.
+// You only ever grind forwards: the rail slowly scrubs your speed and you can't push on it.
+// A balance bar wobbles while you grind. Steer left and right to keep the marker in the middle, or you slip off.
+const GRINDS={
+ feeble:{n:'FEEBLE',yaw:.62,roll:-.1,lean:.14,pts:15,hard:1},
+ fifty:{n:'50-50',yaw:0,roll:0,lean:0,pts:10,hard:.75},
+ smith:{n:'SMITH',yaw:-.55,roll:.14,lean:-.12,pts:20,hard:1.2},
+ crooked:{n:'CROOKED',yaw:.5,roll:-.06,lean:.1,pts:20,hard:1.3,front:1}};
+let railBlock=0,gr=null,grLast=null,grPrevHeading=0,grK=0,grShown=null;
+const grMeter=document.createElement('div');grMeter.className='grind-meter hidden';grMeter.innerHTML='<i></i><b></b>';hudEl.appendChild(grMeter);
+function grStick(){const gp=firstPad(),ax=gp?gp.axes[0]||0:0,ay=gp?gp.axes[1]||0:0;
+ return {x:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+(Math.abs(ax)>.5?Math.sign(ax):0),y:(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+(Math.abs(ay)>.5?Math.sign(ay):0),ax:Math.abs(ax)>.15?ax:0}}
+function grPick(){const s=grStick();if(s.y<0)return 'fifty';if(s.y>0)return 'smith';if(s.x)return 'crooked';return 'feeble'}
+function grSlip(){if(!grind||!gr)return;const p=railPoint(grind.rail,grind.along),side=gr.b>0?1:-1,px=p.tz*side,pz=-p.tx*side;
+ gr.slipped=true;railBlock=.7;grind=null;air=true;vy=2.2;pos.x+=px*1.1;pos.z+=pz*1.1;driftX=px*3;driftZ=pz*3;heading=Math.atan2(Math.sin(heading)+px*.7,Math.cos(heading)+pz*.7);clearCombo();spinTotal=0;airPitch=0;tiltUsed=false;autoAlign=false;
+ showToast('SLIPPED OFF THE RAIL! · STEER TO STAY BALANCED')}
+function grTick(dt){if(railBlock>0)railBlock-=dt;
+ if(grind&&grind!==grLast){const d=Math.atan2(Math.sin(grPrevHeading-heading),Math.cos(grPrevHeading-heading));
+  const kind=grPick(),side=Math.abs(d)<.05?(Math.random()<.5?-1:1):(d>=0?1:-1);
+  gr={kind,g:GRINDS[kind],side,b:(Math.random()-.5)*.1,v:0,t:0,slipped:false};
+  showToast(gr.g.n+' GRIND!  ·  STEER TO BALANCE');dailyEvent('grind',{kind});skateGrind(kind)}
+ if(!grind&&grLast&&gr){if(!gr.slipped&&crashTimer<=0&&gr.t>.4){const tp=Math.max(1,Math.round(gr.g.pts*Math.min(3,gr.t)/3));scootData().points+=tp;saveScoot();
+   showToast(gr.g.n+' GRIND · '+gr.t.toFixed(1)+'s · +'+tp+' TP')}
+  dailyEvent('grindT',{s:gr.t});gr.done=true}
+ grLast=grind;if(!grind)grPrevHeading=heading;
+ if(grind&&gr&&crashTimer<=0){gr.t+=dt;const s=grStick(),inp=s.ax||s.x;const h=gr.g.hard*(1+Math.min(1,Math.abs(vel)/20)*.4);
+  gr.v+=(gr.b*3.2*h+(Math.random()-.5)*3.6*h+inp*4.5)*dt;gr.v*=Math.exp(-1.9*dt);gr.b+=gr.v*dt;
+  grMeter.classList.remove('hidden');grMeter.firstChild.style.left=(50+Math.max(-1,Math.min(1,gr.b))*46)+'%';
+  if(Math.abs(gr.b)>1){grMeter.classList.add('hidden');grSlip()}}
+ else grMeter.classList.add('hidden');
+ const want=grind&&gr&&crashTimer<=0?1:0;grK+=(want-grK)*(1-Math.exp(-14*dt));if(grK<.002){grK=0;return}
+ if(!gr)return;const k=grK,g=gr.g,y=gr.side*g.yaw*k,h=rider.rotation.y;
+ rider.rotation.y+=y;rider.rotation.z=(-gr.side*g.roll+(gr.b||0)*.12)*k;
+ if(g.front){rider.position.x+=1.55*(Math.sin(h)-Math.sin(h+y));rider.position.z+=1.55*(Math.cos(h)-Math.cos(h+y))}
+ if(!trickAnim&&!plant)performer.rotation.z=(gr.side*g.lean+(gr.b||0)*.3)*k}
+
+// ================= Game of S.K.A.T.E. against a bot =================
+// The bot sets a trick and you copy it, then you set one and the bot tries it. Miss and you get a letter. 5 letters (S.K.A.T.E.) loses.
+const SK_WORD='SKATE';let sk=null,skTimer=0;
+const skEl=document.createElement('div');skEl.className='skate-panel hidden';document.body.appendChild(skEl);
+function skPool(){return rideMode==='scooter'?['tailwhip','barspin','turn','spin360','flip','bry']:['tailwhip','barspin','turn','spin360','flip']}
+function skName(k){return String(trickName(k)||k).toUpperCase()}
+function skDraw(){if(!sk){skEl.classList.add('hidden');return}skEl.classList.remove('hidden');
+ const L=n=>SK_WORD.split('').map((c,i)=>i<n?'<b>'+c+'</b>':'<i>'+c+'</i>').join('');
+ skEl.innerHTML='<div class="sk-row"><span>YOU</span>'+L(sk.me)+'</div><div class="sk-row"><span>BOT</span>'+L(sk.bot)+'</div><div class="sk-msg"></div><button type="button" class="sk-quit">QUIT</button>';
+ skEl.querySelector('.sk-msg').textContent=sk.msg;skEl.querySelector('.sk-quit').onclick=()=>{sk=null;clearTimeout(skTimer);skDraw();showToast('S.K.A.T.E. ENDED')}}
+function skSay(m){if(!sk)return;sk.msg=m;skDraw()}
+function skStart(){if(!started||(typeof bt!=='undefined'&&bt)){showToast('FINISH YOUR BATTLE FIRST');return}if(drawer)closeDrawer();
+ sk={me:0,bot:0,wait:null,set:null,msg:''};skBotSets()}
+function skBotSets(){if(!sk)return;sk.wait=null;skSay('BOT IS SETTING A TRICK…');clearTimeout(skTimer);skTimer=setTimeout(()=>{if(!sk)return;const p=skPool(),k=p[Math.floor(Math.random()*p.length)];
+ sk.set={keys:[k],name:skName(k)};sk.wait='copy';skSay('BOT LANDED A '+sk.set.name+'. YOUR TURN: LAND A '+sk.set.name)},1400)}
+function skLetter(who){sk[who]++;if(sk[who]>=5){const won=who==='bot';sk.wait=null;
+  if(won){scootData().points+=120;saveScoot();dailyEvent('skate',{})}
+  skSay(won?'YOU WIN S.K.A.T.E.! +120 TP':'BOT WINS S.K.A.T.E. · TRY AGAIN!');showToast(won?'YOU WIN S.K.A.T.E.! 🏆':'S.K.A.T.E. · BOT WINS');clearTimeout(skTimer);skTimer=setTimeout(()=>{sk=null;skDraw()},5000);return true}return false}
+function skLanded(anims){if(!sk||!anims.length)return;
+ if(sk.wait==='copy'){const ok=anims.some(a=>sk.set.keys.includes(animKey(a)));sk.wait=null;
+  if(ok){skSay('YOU LANDED IT! NOW YOU SET A TRICK.');setTimeout(()=>{if(sk&&!sk.wait){sk.wait='set';skSay('YOUR TURN TO SET: LAND ANY TRICK')}},1500)}
+  else{if(!skLetter('me')){skSay('THAT WAS A '+anims.map(animName).join(' + ')+', NOT A '+sk.set.name+'. YOU GET A LETTER.');clearTimeout(skTimer);skTimer=setTimeout(()=>{if(sk){sk.wait='set';skSay('YOUR TURN TO SET: LAND ANY TRICK')}},2200)}}}
+ else if(sk.wait==='set'){const name=anims.map(animName).join(' + '),n=anims.reduce((s,a)=>s+animCount(a),0),pro=anims.some(a=>a.pro);sk.wait=null;
+  skSay('YOU SET A '+name+'. BOT IS TRYING IT…');const chance=Math.max(.15,.85-.13*(n-1)-(pro?.25:0)-(anims.some(a=>/dpad|quint|buttercup/.test(a.kind))?.2:0));
+  clearTimeout(skTimer);skTimer=setTimeout(()=>{if(!sk)return;if(Math.random()<chance){skSay('BOT LANDED YOUR '+name+'. BOT SETS NEXT.');skTimer=setTimeout(skBotSets,1800)}
+   else if(!skLetter('bot')){skSay('BOT MISSED YOUR '+name+'! BOT GETS A LETTER.');skTimer=setTimeout(skBotSets,2200)}},1800)}}
+function skCrashed(){if(!sk)return;if(sk.wait==='copy'){sk.wait=null;if(!skLetter('me')){skSay('YOU FELL. YOU GET A LETTER.');clearTimeout(skTimer);skTimer=setTimeout(()=>{if(sk){sk.wait='set';skSay('YOUR TURN TO SET: LAND ANY TRICK')}},2200)}}
+ else if(sk.wait==='set'){sk.wait=null;skSay('YOU FELL ON YOUR SET. NO LETTER. BOT SETS NEXT.');clearTimeout(skTimer);skTimer=setTimeout(skBotSets,2000)}}
+function skateGrind(kind){}
+{const b=document.createElement('button');b.id='skateBtn';b.type='button';b.innerHTML='🛹 <span>S.K.A.T.E.</span>';b.onclick=()=>{b.blur();sk?showToast('YOU ARE ALREADY PLAYING S.K.A.T.E.'):skStart()};
+ const acts=document.querySelector('#hud .actions'),gb=$('goalsBtn');if(acts){if(gb)gb.after(b);else acts.prepend(b)}}
+
+// ================= Riding tips: crash the same way twice and a tip tells you why =================
+const tipEl=document.createElement('div');tipEl.className='tb-tip hidden';document.body.appendChild(tipEl);let tipHide=0;
+const TIPS={early:'TIP: The trick wasn’t finished when you landed. Go faster off the ramp for more air, or start the trick as soon as you leave the ramp.',
+ tilt:'TIP: You landed tipped too far. Let go of the tilt before you land so your wheels match the ground or the ramp.',
+ wall:'TIP: You rode into something. Hop over it, or slow down and turn earlier.',
+ flip:'TIP: Your head hit the ground in the flip. Flips need more height: try them off bigger ramps.'};
+const tipLog={},tipShownAt={};
+function showTip(t){tipEl.textContent=t;tipEl.classList.remove('hidden');clearTimeout(tipHide);tipHide=setTimeout(()=>tipEl.classList.add('hidden'),7000)}
+function crashReason(){if(trickAnim){const p=trickAnim.time/trickAnim.duration;if(p<.86)return /flip|dpadRight|dpadDown/.test(trickAnim.kind)&&air?'flip':'early'}
+ try{if(Math.abs(rider.rotation.x-surfacePitch(pos.x,pos.z,heading))>.55)return 'tilt'}catch(e){}
+ if(!air&&Math.abs(vel)>2)return 'wall';return null}
+const _crashTip=crash;crash=function(){const was=crashTimer>0,why=was?null:crashReason(),wasAir=air||!!trickAnim;_crashTip();if(was)return;
+ try{if(wasAir)skCrashed()}catch(e){}
+ if(!why)return;const now=performance.now();const L=(tipLog[why]||[]).filter(t=>now-t<120000);L.push(now);tipLog[why]=L;
+ if(L.length>=2&&now-(tipShownAt[why]||-1e9)>180000){tipShownAt[why]=now;setTimeout(()=>showTip(TIPS[why]),900)}};
+
+// ================= Daily goals: 3 new ones every day, 50 TP each =================
+const DAILY_POOL=[{k:'tricks',n:15,t:'Land 15 tricks'},{k:'grindT',n:10,t:'Grind for 10 seconds in total'},{k:'grind',kind:'smith',n:1,t:'Do a smith grind (hold down as you land on a rail)'},
+ {k:'grind',kind:'fifty',n:1,t:'Do a 50-50 grind (hold up as you land on a rail)'},{k:'grind',kind:'crooked',n:1,t:'Do a crooked grind (hold left or right as you land on a rail)'},
+ {k:'skate',n:1,t:'Win a game of S.K.A.T.E.'},{k:'plant',n:3,t:'Do 3 can plants'},{k:'air',n:5,t:'Get 5 big airs (1 second or more in the air)'},{k:'combo',n:2,t:'Land 2 jumps with 2 or more tricks'}];
+let tbDaily=null;try{tbDaily=JSON.parse(localStorage.getItem('tbDaily')||'null')}catch(e){}
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dailyToday(){const k=dayKey();if(!tbDaily||tbDaily.d!==k){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const idx=DAILY_POOL.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+  tbDaily={d:k,picks:idx.slice(0,3),p:[0,0,0],done:[0,0,0]};saveDaily()}return tbDaily}
+function saveDaily(){try{localStorage.setItem('tbDaily',JSON.stringify(tbDaily))}catch(e){}}
+function dailyEvent(k,e){try{const d=dailyToday();d.picks.forEach((pi,i)=>{if(d.done[i])return;const g=DAILY_POOL[pi];if(g.k!==k)return;
+  if(k==='grind'&&g.kind!==e.kind)return;d.p[i]+=k==='grindT'?e.s:k==='tricks'?e.n:1;
+  if(d.p[i]>=g.n){d.done[i]=1;scootData().points+=50;saveScoot();setTimeout(()=>{showToast('DAILY GOAL DONE! '+g.t.toUpperCase()+' · +50 TP');toastTime=3.5},600)}});saveDaily()}catch(err){console.warn(err)}}
+const _blMore=battleLanded;battleLanded=function(anims){_blMore(anims);
+ try{const n=anims.reduce((s,x)=>s+animCount(x),0);if(n){dailyEvent('tricks',{n});if(n>=2)dailyEvent('combo',{})}skLanded(anims)}catch(e){console.warn(e)}};
+{const _dd=displayDrawer;displayDrawer=function(which){_dd(which);skEl.style.visibility="hidden";if(which==='goals')renderDaily();if(which==='shop')renderSwap()}}
+function renderDaily(){const c=$('drawerContent');if(!c||c.querySelector('.daily-box'))return;const d=dailyToday(),box=document.createElement('div');box.className='daily-box';
+ const h=document.createElement('div');h.className='section-label';h.textContent='DAILY GOALS · NEW ONES TOMORROW · +50 TP EACH';box.appendChild(h);
+ d.picks.forEach((pi,i)=>{const g=DAILY_POOL[pi],r=document.createElement('div');r.className='daily-row'+(d.done[i]?' done':'');
+  r.textContent=(d.done[i]?'✓ ':'◇ ')+g.t+(d.done[i]?'':' · '+(g.k==='grindT'?d.p[i].toFixed(1):Math.floor(d.p[i]))+'/'+g.n);box.appendChild(r)});
+ const s=document.createElement('button');s.type='button';s.className='daily-skate';s.textContent='🛹 PLAY S.K.A.T.E. AGAINST A BOT';s.onclick=()=>{closeDrawer();skStart()};box.appendChild(s);
+ c.prepend(box)}
+
+
+// ================= Swap with Squish Sprint: 2 TP = 1 Squish Sprint coin, both ways =================
+function ssCoins(){try{return Math.max(0,parseInt(localStorage.getItem('ss-coins')||'0',10)||0)}catch(e){return 0}}
+function renderSwap(){const c=$('drawerContent');if(!c||c.querySelector('.swap-box'))return;const box=document.createElement('div');box.className='swap-box';c.appendChild(box);
+ const draw=()=>{box.innerHTML='';const h=document.createElement('div');h.className='section-label';h.textContent='SWAP WITH SQUISH SPRINT · 2 TP = 1 COIN';box.appendChild(h);
+  const p=document.createElement('p');p.className='swap-have';p.textContent='You have '+scootData().points+' TP and '+ssCoins()+' Squish Sprint coins.';box.appendChild(p);
+  const row=document.createElement('div');row.className='swap-row';box.appendChild(row);
+  const mk=(txt,ok,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.disabled=!ok;b.onclick=()=>{fn();draw();refreshShopButton()};row.appendChild(b)};
+  mk('100 TP → 50 COINS',scootData().points>=100,()=>{scootData().points-=100;saveScoot();try{localStorage.setItem('ss-coins',String(ssCoins()+50))}catch(e){}showToast('SWAPPED 100 TP FOR 50 SQUISH SPRINT COINS')});
+  mk('50 COINS → 100 TP',ssCoins()>=50,()=>{try{localStorage.setItem('ss-coins',String(ssCoins()-50))}catch(e){return}scootData().points+=100;saveScoot();showToast('SWAPPED 50 SQUISH SPRINT COINS FOR 100 TP')})};
+ draw()}
+
+// ================= Sound volume: tap 🔊 to switch between loud, quiet and off =================
+let tbVol=1;try{const v=parseFloat(localStorage.getItem('tbVol'));if(Number.isFinite(v))tbVol=v}catch(e){}
+function sfxOut(ctx){if(!ctx.__out){ctx.__out=ctx.createGain();ctx.__out.gain.value=tbVol;ctx.__out.connect(ctx.destination)}return ctx.__out}
+function applyVol(){try{if(sfx&&sfx.ctx.__out)sfx.ctx.__out.gain.value=tbVol}catch(e){}try{tumbleScream.volume=Math.min(1,tbVol)}catch(e){}
+ const b=$('volBtn');if(b)b.innerHTML=(tbVol>=1?'🔊 <span>SOUND</span>':tbVol>0?'🔉 <span>QUIET</span>':'🔇 <span>MUTED</span>')}
+{const b=document.createElement('button');b.id='volBtn';b.type='button';b.onclick=()=>{tbVol=tbVol>=1?.4:tbVol>0?0:1;try{localStorage.setItem('tbVol',String(tbVol))}catch(e){}applyVol();b.blur()};
+ document.querySelector('#hud .actions')?.appendChild(b);applyVol()}
+
+// ================= hook it all into the frame =================
+let mPrevPlant=null,mAirT=0,mWasAir=false;
+const _tbFrameMore=tbFrame;tbFrame=function(dt){_tbFrameMore(dt);try{grTick(dt);
+ skEl.style.visibility=drawer?"hidden":"";if(plant&&!mPrevPlant&&plantTok)dailyEvent('plant',{});mPrevPlant=plant;
+ if(air)mAirT+=dt;else{if(mWasAir&&crashTimer<=0&&mAirT>=1)dailyEvent('air',{});mAirT=0}mWasAir=air;
 }catch(e){console.warn(e)}};

@@ -480,7 +480,9 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
  // little pill under the gravity line
  const pill=document.createElement('small');pill.id='onlineInfo';pill.hidden=true;
  (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()&&TBX.askPassword)TBX.askPassword()};
- function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE: TAP HERE FOR THE SQUISH SPRINT PASSWORD';pill.classList.add('locked');return}pill.classList.remove('locked');pill.textContent=n?'🌐 '+n+(n===1?' RIDER':' RIDERS')+' ONLINE HERE':'🌐 ONLINE · NOBODY ELSE HERE YET'}
+ function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE: TAP HERE FOR THE SQUISH SPRINT PASSWORD';pill.classList.add('locked');return}pill.classList.remove('locked');const here=place(),away=net.list().filter(x=>x.p&&x.p.pl!==here).length,ss=TBX.ssCount?TBX.ssCount():0,bits=[];
+  if(n)bits.push(n+(n===1?' RIDER':' RIDERS')+' HERE');if(away)bits.push(away+' IN ANOTHER PARK');if(ss)bits.push(ss+' IN SQUISH SPRINT');
+  pill.textContent=bits.length?'🌐 ONLINE · '+bits.join(' · '):'🌐 ONLINE · NOBODY ELSE ON YET'}
 
  // ---- connection ----
  async function connectFirebase(){
@@ -492,10 +494,10 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
   db.ref('.info/connected').on('value',s=>{conn=!!s.val();if(conn){ref.onDisconnect().remove();if(last)ref.set(last).catch(()=>{})}});
   addEventListener('pagehide',()=>{try{ref.remove()}catch(e){}});
   const peers=new Map();let cb=()=>{};
-  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);return}peers.set(s.key,{id:s.key,by:v.by,p});cb()};
-  let locked=false;const fail=()=>{locked=true;peers.clear();cb()};const pres=db.ref('presence');
-  const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);cb()},fail)};listen();
-  TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};
+  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);if(v.by!==(auth.currentUser&&auth.currentUser.uid))others.add(s.key);cb();return}others.delete(s.key);peers.set(s.key,{id:s.key,by:v.by,p});cb()};
+  let locked=false;const fail=()=>{locked=true;peers.clear();others.clear();cb()};const others=new Set();const pres=db.ref('presence');
+  const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);others.delete(s.key);cb()},fail)};listen();
+  TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};TBX.ssCount=()=>others.size;
   return {send(o){last={by:auth.currentUser.uid,p:JSON.stringify(o),h:Math.floor(Date.now()/5000)};if(conn&&!locked)ref.set(last).catch(()=>{})},locked:()=>locked,async unlock(pw){await db.ref('members/'+auth.currentUser.uid).set(pw);locked=false;listen();if(last&&conn)ref.set(last).catch(()=>{});cb()},
    list:()=>[...peers.values()],onChange(f){cb=f}};
  }
@@ -769,7 +771,7 @@ try{const ref=fb.db.ref('db/tt/'+uid),cur=(await ref.get()).val()||{},b=Object.a
 
 // ---- the Squish Sprint password, typed here ----
 function askPassword(){if($('tbPw'))return;const box=document.createElement('div');box.id='tbPw';box.className='modal';
- box.innerHTML='<form class="help-card pw-card"><div class="eyebrow">ONLINE PLAY</div><h2>Squish Sprint password</h2><p>Riding online uses the same password as Squish Sprint. Ask the person who shared the game with you.</p><input type="password" autocomplete="off" placeholder="Password" aria-label="Password"><p class="pw-msg" aria-live="polite"></p><button type="submit" class="primary">ENTER <span>↗</span></button><button type="button" class="pw-cancel">NOT NOW</button></form>';
+ box.innerHTML='<form class="help-card pw-card"><div class="eyebrow">ONLINE PLAY</div><h2>Squish Sprint password</h2><p>To see other riders online, type the Squish Sprint password. Ask the person who shared the game with you. You only need to do this once on each computer or tablet.</p><input type="password" autocomplete="off" placeholder="Password" aria-label="Password"><p class="pw-msg" aria-live="polite"></p><button type="submit" class="primary">ENTER <span>↗</span></button><button type="button" class="pw-cancel">NOT NOW</button></form>';
  document.body.appendChild(box);const f=box.querySelector('form'),inp=box.querySelector('input'),m=box.querySelector('.pw-msg');setTimeout(()=>inp.focus(),50);
  f.onsubmit=async e=>{e.preventDefault();const pw=inp.value;if(!pw)return;m.textContent='CHECKING…';try{await TBX.net().unlock(pw);box.remove();showToast('🌐 YOU\'RE ONLINE!')}catch(err){m.textContent='WRONG PASSWORD. TRY AGAIN.';inp.select()}};
  box.querySelector('.pw-cancel').onclick=()=>box.remove()}
@@ -852,7 +854,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAM PLANT: press the left stick down (or M) on the ground or at a ramp lip. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAM PLANT: press the left stick in (or M). On the ground you plant a foot and pop up; in the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -906,13 +908,17 @@ function camPlant(){if(!started||air||grind||crashTimer>0||drawer||parkLoop||spe
 function plantPose(reach,lean){const py=2.65-.8*reach;person.position.y=py;const ang=.55*lean;performer.rotation.z=-.12*lean;const len=Math.max(.6,(py+1.64)/Math.cos(ang)*reach+(1-reach)*.9);
  plantLeg.visible=reach>.05;plantLeg.rotation.z=-ang;plantLeg.children[0].scale.y=len;plantLeg.children[0].position.y=-len/2;plantLeg.getObjectByName('shoe').position.y=-len}
 function plantEnd(){plant=null;performer.rotation.z=0;plantLeg.visible=false;frontFoot.visible=true;person.position.y=2.65}
-const _alignTB=activateAirAssist;activateAirAssist=function(){if(performance.now()-plantAt<600)return;_alignTB()};
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target instanceof HTMLInputElement))camPlant()});
+const _alignTB=activateAirAssist;activateAirAssist=function(){if(performance.now()-plantAt<700||padHeld(10))return;_alignTB()};
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target instanceof HTMLInputElement))air?airPlant():camPlant()});
+// in the air: kick a foot out and back, like planting it on nothing. Counts as a trick.
+function airPlant(){if(!started||!air||drawer||crashTimer>0||plant||spaceTrampoline||specialCourse||parkLoop)return;plant={t:0,ph:'air'};frontFoot.visible=false;
+ spinTotal+=1;airAnims.push({kind:'camplant',time:1,duration:1});try{recordTrick()}catch(e){}showToast('CAM PLANT! ✳')}
 function plantTick(dt){
- const gp=firstPad(),l=!!(gp&&gp.buttons[10]&&gp.buttons[10].pressed),r=!!(gp&&gp.buttons[11]&&gp.buttons[11].pressed);if(l&&!padL&&!r&&!air)camPlant();padL=l;
+ const gp=firstPad(),l=!!(gp&&gp.buttons[10]&&gp.buttons[10].pressed),r=!!(gp&&gp.buttons[11]&&gp.buttons[11].pressed);if(l&&!padL&&!r){plantAt=performance.now();air?airPlant():camPlant()}padL=l;if(l)plantAt=performance.now();
  if(!plant)return;if(crashTimer>0){plantEnd();return}plant.t+=dt;
  if(plant.ph==='plant'){if(air){plantEnd();return}const k=Math.max(0,Math.min(1,plant.t/.12));plantPose(k,k);
   if(plant.t>=.24){jump();if(!air){plantEnd();return}hopCut=null;vy*=.9;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'pop'};showToast('CAM PLANT! ↗')}}
+ else if(plant.ph==='air'){if(!air||plant.t>=.5){plantEnd();return}const k=Math.sin(Math.PI*Math.min(1,plant.t/.5));plantPose(k*.75,k)}
  else{const k=Math.max(0,1-plant.t/.22);plantPose(k,k);if(plant.t>=.22||!air)plantEnd()}}
 const _tbFrameP=tbFrame;tbFrame=function(dt){const wasAir=tbWasAir;_tbFrameP(dt);if(air&&!wasAir&&plantAnim){airAnims=[plantAnim];plantAnim=null}try{plantTick(dt)}catch(e){console.warn(e)}};
 
@@ -981,3 +987,7 @@ const _buildParkTB=buildPark;buildPark=function(type){vertWalls.length=0;if(type
 const _applySkyTB=applySky;applySky=function(t){_applySkyTB(t===3?0:t);if(t===3){scene.fog.color.setHex(0xcfe3ee)}};
 const _resetTB=reset;reset=function(){const r=_resetTB.apply(this,arguments);if(park===3&&!destination&&!specialCourse&&!spaceTrampoline){pos.set(0,7,-62);rider.position.copy(pos);camera.position.set(0,15,-76);camera.lookAt(pos)}return r};
 $('resetBtn').onclick=()=>reset();
+
+// ================= Online needs the Squish Sprint password: ask once when you start riding =================
+{let asked=false;try{asked=sessionStorage.getItem('tbPwAsked')==='1'}catch(e){}
+ const t=setInterval(()=>{if(!started||asked)return;if(!TBX.net())return;if(netLocked()){asked=true;try{sessionStorage.setItem('tbPwAsked','1')}catch(e){}askPassword()}else if(TBX.fb)clearInterval(t)},1000)}

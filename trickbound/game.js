@@ -1241,11 +1241,11 @@ function healPadTick(){const gp=firstPad();const btn=i=>!!(gp&&gp.buttons[i]&&gp
  healPad={a,b,dd}}
 setInterval(()=>{try{healPadTick()}catch(e){}},50);
 let injAir=false,injFallV=0,injPending=0,healPad={a:false,b:false,dd:false};
-function pickInjury(h){const pool=h<6?['ankle','ankle','wrist']:h<10?['wrist','collar','arm','ankle']:['arm','leg','collar','leg'];
+function pickInjury(h){const pool=h<10?['ankle','ankle','ankle','wrist']:h<15?['ankle','ankle','wrist','wrist','collar','arm']:['ankle','wrist','collar','arm','leg'];
  const fresh=pool.filter(k=>!health.inj.includes(k));return fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:null}
 const _crashInj=crash;crash=function(){const was=crashTimer>0,hard=hardCrash,fromAir=injAir,v=injFallV;_crashInj();
  if(was||!fromAir||spaceTrampoline||specialCourse||health.inj.length>=3)return;
- const h=v*v/(2*8.5),chance=Math.min(.9,Math.max(0,(h-3.5)/9)*.75+(hard?.15:0));
+ const h=v*v/(2*8.5),chance=Math.min(.35,Math.max(0,(h-6)/25))+(hard&&h>6?.05:0);
  shake(Math.min(1,.25+h/14));
  if(Math.random()<chance){const k=pickInjury(h);if(!k)return;health.inj.push(k);health.done[k]=0;saveHealth();
   showToast('OUCH! '+INJ[k].n+' ✚ HEAL WITH MEDKITS');toastTime=3.5;injPending=.35}};

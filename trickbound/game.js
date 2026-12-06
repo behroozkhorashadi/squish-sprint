@@ -1129,9 +1129,14 @@ const _resetPro=reset;reset=function(){lastLandAt=-9;linkChain=0;linkArmed=false
 // ================= Pro mode: tap + (Plus) to switch all trick buttons to pro tricks, tap again for basic. Hold + to reset. =================
 let proMode=false;try{proMode=localStorage.getItem('tbProMode')==='1'}catch(e){}
 const proBadge=document.createElement('div');proBadge.className='pro-badge';proBadge.textContent='★ PRO TRICKS';proBadge.hidden=!proMode;$('hud').appendChild(proBadge);
-function setProMode(on){proMode=on;proBadge.hidden=!on;try{localStorage.setItem('tbProMode',on?'1':'0')}catch(e){}if(started){showToast(on?'★ PRO TRICKS ON · TAP + FOR BASIC':'BASIC TRICKS · TAP + FOR PRO');toastTime=2.5}}
+function setProMode(on){proMode=on;proBadge.hidden=!on;proBtnLabel();try{localStorage.setItem('tbProMode',on?'1':'0')}catch(e){}if(started){showToast(on?'★ PRO TRICKS ON · TAP + FOR BASIC':'BASIC TRICKS · TAP + FOR PRO');toastTime=2.5}}
 let plusAt=-1,plusDidReset=false;
 function plusTick(down){const now=performance.now();
  if(down){if(plusAt<0){plusAt=now;plusDidReset=false}else if(!plusDidReset&&now-plusAt>800){plusDidReset=true;reset();showToast('RESET ↺')}}
  else if(plusAt>=0){if(!plusDidReset&&!drawer)setProMode(!proMode);plusAt=-1}}
 addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!(e.target instanceof HTMLInputElement))setProMode(!proMode)});
+// on-screen button to switch pro tricks on and off
+const proBtn=document.createElement('button');proBtn.id='proBtn';proBtn.type='button';
+function proBtnLabel(){proBtn.innerHTML=proMode?'★ <span>PRO: ON</span>':'☆ <span>PRO: OFF</span>';proBtn.classList.toggle('on',proMode);proBtn.setAttribute('aria-pressed',String(proMode))}
+proBtn.onclick=()=>{setProMode(!proMode);proBtn.blur()};proBtnLabel();
+{const acts=document.querySelector('#hud .actions'),gb=$('goalsBtn');if(acts){if(gb)gb.after(proBtn);else acts.prepend(proBtn)}}

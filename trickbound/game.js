@@ -849,7 +849,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up; in the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -946,9 +946,17 @@ function plantTick(dt){
  // 2. plant: stand on that foot, pull the ride up and swing it out, back foot off the deck
  else if(plant.ph==='plant'){if(air){plantEnd();return}vel*=Math.max(0,1-1.6*dt);const s=smooth(plant.t/.3),u=smooth(plant.t/.22);
   plantPoseAt(plant.foot,.1+.08*s,.18-.25*s,.2+.1*s,u,u);
-  if(plant.t>=.36){const foot=plant.foot;jump();if(!air){plantEnd();return}hopCut=null;vy*=.8;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'return',foot};showToast('CAN PLANT! ↗')}}
+  if(plant.t>=.36){const foot=plant.foot,drop=findDropIn();
+   if(drop){plant={t:0,ph:'drop',foot,dir:drop.dir,lip:drop.lip,h0:heading,start:pos.clone(),T:.32+drop.dist/7};return}
+   jump();if(!air){plantEnd();return}hopCut=null;vy*=.8;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'return',foot};showToast('CAN PLANT! ↗')}}
  // 3. hop back on: the ride swings back under, both feet return to the deck
  else if(plant.ph==='return'){const s=smooth(plant.t/.3),f=smooth((plant.t-.06)/.24);plantPoseAt(plant.foot.clone().lerp(deck(),f),.18*(1-s),-.07*(1-s),.3*(1-s),1-s,1-f);if(plant.t>=.3||!air)plantEnd()}
+ // 3b. drop in: turn to face down the ramp, step back on at the lip and roll in
+ else if(plant.ph==='drop'){const s=smooth(plant.t/.32),f=smooth((plant.t-.05)/.25),m=smooth(plant.t/plant.T);vel=0;vy=0;heading=plant.h0+Math.atan2(Math.sin(plant.dir-plant.h0),Math.cos(plant.dir-plant.h0))*s;
+  pos.x=plant.start.x+(plant.lip.x-plant.start.x)*m;pos.z=plant.start.z+(plant.lip.z-plant.start.z)*m;pos.y=ground(pos.x,pos.z);rider.position.copy(pos);
+  plantPoseAt(plant.foot.clone().lerp(deck(),f),.18*(1-s),-.07*(1-s),.3*(1-s),1-s,1-f);
+  if(plant.t>=plant.T){heading=plant.dir;fakie=false;pos.set(plant.lip.x,ground(plant.lip.x,plant.lip.z),plant.lip.z);vel=6;vy=0;air=false;plantEnd();
+   airAnims=[{kind:'camplant',time:1,duration:1}];awardTrickPoints('clean',1,1);showToast('CAN PLANT DROP-IN! ↘');toastTime=2.5}}
  // in the air: kick the foot out and swing the ride a little
  else if(plant.ph==='air'){if(!air||plant.t>=.5){plantEnd();return}const k=Math.sin(Math.PI*Math.min(1,plant.t/.5));
   plantPoseAt(deck().lerp(riderToWorld(new THREE.Vector3(-1.05,.3,.3)),k),.14*k,.12*k,.18*k,.45*k,0)}}
@@ -1066,3 +1074,16 @@ const _gripTB=updateGripArms;updateGripArms=function(){_gripTB();if(!plant||tric
  for(const part of gripArmParts){const shoulder=rider.worldToLocal(person.localToWorld(new THREE.Vector3(part.side*.42,0,-.3)));
   const target=rider.worldToLocal(rideMode==='bmx'?bikeBars.localToWorld(new THREE.Vector3(part.side*.7,.7,-.2)):handlebar.localToWorld(new THREE.Vector3(part.side*(width/2-.1),gripY,0)));
   const elbow=shoulder.clone().lerp(target,.52);elbow.y-=.2;elbow.x+=part.side*.1;positionArmSegment(part.upper,shoulder,elbow);positionArmSegment(part.lower,elbow,target);part.palm.position.copy(target)}};
+
+// ================= Can plant drop-ins =================
+// Is there a ramp to drop into right here? Looks all around for a smooth slope going down at least 1 m within 4 m
+// (a roll-in, the deck of a quarter pipe, a bowl's edge). Stairs, box edges and plain ledges don't count.
+function findDropIn(){if(destination||specialCourse||spaceTrampoline||parkLoop)return null;const g0=ground(pos.x,pos.z);let best=null;
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);let lipD=-1;
+  for(let d=.25;d<=(g0>=1?14:2.5);d+=.25){if(ground(pos.x+dx*d,pos.z+dz*d)<g0-.15){lipD=d-.25;break}if(ground(pos.x+dx*d,pos.z+dz*d)>g0+.3)break}
+  if(lipD<0)continue;let prev=ground(pos.x+dx*lipD,pos.z+dz*lipD),ok=true,falls=0;
+  for(let k=1;k<=8&&ok;k++){const gg=ground(pos.x+dx*(lipD+k*.5),pos.z+dz*(lipD+k*.5));if(prev-gg>.9||gg>prev+.05)ok=false;else if(prev-gg>.05)falls++;prev=gg}
+  const total=g0-ground(pos.x+dx*(lipD+4),pos.z+dz*(lipD+4));if(!ok||falls<6||total<1)continue;
+  const turn=Math.abs(Math.atan2(Math.sin(a-heading),Math.cos(a-heading))),score=total-turn*.3;
+  if(!best||score>best.score)best={score,dir:a,dist:lipD,lip:new THREE.Vector3(pos.x+dx*(lipD+.35),0,pos.z+dz*(lipD+.35))}}
+ return best}

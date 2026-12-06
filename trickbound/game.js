@@ -669,7 +669,7 @@ function firstPad(){try{return [...(navigator.getGamepads?.()||[])].find(Boolean
 function padHeld(i){const gp=firstPad();return !!(gp&&gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5))}
 function padY(){const gp=firstPad(),v=gp?gp.axes[1]||0:0;return Math.abs(v)>.3?v:0}
 const animKey=a=>[a.kind,...(a.extras||(a.extra?[a.extra]:[]))].sort().join('+');
-const animName=a=>a.kind==="camplant"?"CAM PLANT":(a.extras||a.extra)?comboName([a.kind,...(a.extras||[a.extra])]):String(trickName(a.kind)||a.kind).toUpperCase();
+const animName=a=>a.kind==="camplant"?"CAN PLANT":(a.extras||a.extra)?comboName([a.kind,...(a.extras||[a.extra])]):String(trickName(a.kind)||a.kind).toUpperCase();
 const animCount=a=>1+(a.extras?a.extras.length:a.extra?1:0);
 
 // ---- screen pieces ----
@@ -849,7 +849,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAM PLANT: press the left stick in (or M). On the ground you plant a foot and pop up; in the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up; in the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -898,12 +898,17 @@ const _rideFeelTB=rideFeel;rideFeel=function(dt){_rideFeelTB(dt);try{tbFrame(dt)
 // Either way it counts as a trick. The left stick no longer auto-aligns (landings line up on their own).
 let plant=null,plantAnim=null,plantAt=-1e9,padL=false,plantTok=null;
 const plantParts={thigh:new THREE.Mesh(new THREE.CylinderGeometry(.14,.125,1,10),pantsMat),knee:new THREE.Mesh(new THREE.SphereGeometry(.135,10,8),pantsMat),
- shin:new THREE.Mesh(new THREE.CylinderGeometry(.125,.105,1,10),pantsMat),shoe:new THREE.Mesh(new THREE.SphereGeometry(.21,12,8),shoeMat)};
-plantParts.shoe.scale.set(1,.55,1.75);
+ shin:new THREE.Mesh(new THREE.CylinderGeometry(.125,.105,1,10),pantsMat),shoe:new THREE.Mesh(new THREE.SphereGeometry(.21,12,8),shoeMat),
+ rthigh:new THREE.Mesh(new THREE.CylinderGeometry(.14,.125,1,10),pantsMat),rknee:new THREE.Mesh(new THREE.SphereGeometry(.135,10,8),pantsMat),
+ rshin:new THREE.Mesh(new THREE.CylinderGeometry(.125,.105,1,10),pantsMat),rshoe:new THREE.Mesh(new THREE.SphereGeometry(.21,12,8),shoeMat)};
+plantParts.shoe.scale.set(1,.55,1.75);plantParts.rshoe.scale.set(1,.55,1.75);
 for(const [k,m] of Object.entries(plantParts)){m.castShadow=true;m.visible=false;m.name='tbp_plant_'+k;person.add(m)}
 // the normal front leg (hidden while that foot is off the ride)
 const frontLegParts=person.children.filter(c=>c.isMesh&&c!==frontFoot&&Math.abs(c.position.x+.12)<.03&&c.position.y<-.9&&c.position.y>-1.9);
-frontLegParts.forEach((m,i)=>m.name='tbp_fl'+i);
+const rearLegParts=person.children.filter(c=>c.isMesh&&c!==rearFoot&&Math.abs(c.position.x-.12)<.03&&c.position.y<-.9&&c.position.y>-1.9);
+[...frontLegParts,...rearLegParts].forEach((m,i)=>m.name='tbp_fl'+i);
+const rearHip=(rearLegParts.find(m=>m.geometry.type==='SphereGeometry')||{position:new THREE.Vector3(.12,-1.01,-.52)}).position.clone();
+const REAR_DECK=new THREE.Vector3(.12,.65,-.56),REAR_UP=new THREE.Vector3(.4,1.35,-.2);
 const plantHip=(frontLegParts.find(m=>m.geometry.type==='SphereGeometry')||{position:new THREE.Vector3(-.12,-1.01,-.37)}).position.clone();
 const LEG_A=.69,LEG_B=.69,PERSON_BASE=new THREE.Vector3(0,2.65,.2);
 const DECK_FOOT=new THREE.Vector3(-.12,.65,.46);   // where the front foot normally is, in the rider's own space
@@ -911,17 +916,23 @@ function legIK(H,T,a,b,pole){const v=T.clone().sub(H);let d=v.length();const dir
  const al=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-al*al)),pv=pole.clone().sub(H);pv.addScaledVector(dir,-pv.dot(dir));if(pv.lengthSq()<1e-6)pv.set(0,0,1);pv.normalize();
  return {K:H.clone().addScaledVector(dir,al).addScaledVector(pv,h),T:H.clone().addScaledVector(dir,d)}}
 const riderToWorld=v=>rider.localToWorld(v.clone());
-function plantPoseAt(footWorld,lean,drop,side){
- performer.rotation.z=lean;person.position.set(PERSON_BASE.x-side,PERSON_BASE.y-drop,PERSON_BASE.z);rider.updateMatrixWorld(true);
+function plantPoseAt(footWorld,lean,drop,side,lift=0,rearUp=0){
+ performer.rotation.z=lean;person.position.set(PERSON_BASE.x-side,PERSON_BASE.y-drop,PERSON_BASE.z);
+ // the ride comes up off the ground and swings out the other way, hands still on the bars
+ bryPivot.position.set(-.3*lift,2.6+.45*lift,1+.15*lift);bryPivot.rotation.z=.9*lift;bryPivot.rotation.x=-.2*lift;rider.updateMatrixWorld(true);
  const T=person.worldToLocal(footWorld.clone()),H=plantHip,pole=H.clone().add(new THREE.Vector3(-.45,0,1));const {K,T:F}=legIK(H,T,LEG_A,LEG_B,pole);
  positionArmSegment(plantParts.thigh,H,K);positionArmSegment(plantParts.shin,K,F);plantParts.knee.position.copy(K);plantParts.shoe.position.copy(F).add(new THREE.Vector3(0,.04,.12));plantParts.shoe.rotation.set(0,-.35,0);
- for(const m of Object.values(plantParts))m.visible=true;for(const m of frontLegParts)m.visible=false;frontFoot.visible=false}
-function plantEnd(){plant=null;plantTok=null;for(const m of Object.values(plantParts))m.visible=false;for(const m of frontLegParts)m.visible=true;frontFoot.visible=true;
- person.position.copy(PERSON_BASE);if(!trickAnim)performer.rotation.z=0}
+ for(const k of ['thigh','knee','shin','shoe'])plantParts[k].visible=true;for(const m of frontLegParts)m.visible=false;frontFoot.visible=false;
+ // the back foot comes off the deck, knee up
+ const rUp=rearUp>.02;for(const k of ['rthigh','rknee','rshin','rshoe'])plantParts[k].visible=rUp;for(const m of rearLegParts)m.visible=!rUp;rearFoot.visible=!rUp;
+ if(rUp){const RT=person.worldToLocal(riderToWorld(REAR_DECK.clone().lerp(REAR_UP,rearUp))),RH=rearHip,rp=RH.clone().add(new THREE.Vector3(.45,0,1));const r=legIK(RH,RT,LEG_A,LEG_B,rp);
+  positionArmSegment(plantParts.rthigh,RH,r.K);positionArmSegment(plantParts.rshin,r.K,r.T);plantParts.rknee.position.copy(r.K);plantParts.rshoe.position.copy(r.T).add(new THREE.Vector3(0,.04,.12));plantParts.rshoe.rotation.set(0,.3,0)}}
+function plantEnd(){plant=null;plantTok=null;for(const m of Object.values(plantParts))m.visible=false;for(const m of [...frontLegParts,...rearLegParts])m.visible=true;frontFoot.visible=true;rearFoot.visible=true;
+ person.position.copy(PERSON_BASE);if(!trickAnim){performer.rotation.z=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.z=0;bryPivot.rotation.x=0}}
 function plantGroundSpot(){const w=riderToWorld(new THREE.Vector3(-1.12,0,.4));w.y=ground(w.x,w.z)+.07;return w}
 function camPlant(){if(!started||air||grind||crashTimer>0||drawer||parkLoop||specialCourse||spaceTrampoline||plant||trickAnim)return;if(manual)manualEnd('');plant={t:0,ph:'reach'};plantTok={kind:'camplant'};plantAt=performance.now()}
 function airPlant(){if(!started||!air||drawer||crashTimer>0||plant||trickAnim||spaceTrampoline||specialCourse||parkLoop)return;plant={t:0,ph:'air'};plantTok={kind:'camplant'};
- spinTotal+=1;airAnims.push({kind:'camplant',time:1,duration:1});try{recordTrick()}catch(e){}showToast('CAM PLANT! ✳')}
+ spinTotal+=1;airAnims.push({kind:'camplant',time:1,duration:1});try{recordTrick()}catch(e){}showToast('CAN PLANT! ✳')}
 const _alignTB=activateAirAssist;activateAirAssist=function(){if(performance.now()-plantAt<700||padHeld(10))return;_alignTB()};
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target instanceof HTMLInputElement)){plantAt=performance.now();air?airPlant():camPlant()}});
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
@@ -929,18 +940,22 @@ function plantTick(dt){
  const gp=firstPad(),l=!!(gp&&gp.buttons[10]&&gp.buttons[10].pressed),r=!!(gp&&gp.buttons[11]&&gp.buttons[11].pressed);
  if(l&&!padL&&!r){plantAt=performance.now();air?airPlant():camPlant()}padL=l;if(l)plantAt=performance.now();
  if(!plant)return;if(crashTimer>0||trickAnim){plantEnd();return}plant.t+=dt;const deck=()=>riderToWorld(DECK_FOOT);
- if(plant.ph==='reach'){if(air){plantEnd();return}const s=smooth(plant.t/.14),spot=plantGroundSpot();plantPoseAt(deck().lerp(spot,s),.22*s,.25*s,.25*s);
-  if(plant.t>=.14){plant={t:0,ph:'load',foot:spot}}}
- else if(plant.ph==='load'){if(air){plantEnd();return}const s=smooth(plant.t/.16);plantPoseAt(plant.foot,.22,.25+.08*s,.25);
-  if(plant.t>=.16){const foot=plant.foot;jump();if(!air){plantEnd();return}hopCut=null;vy*=.95;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'push',foot};showToast('CAM PLANT! ↗')}}
- else if(plant.ph==='push'){const s=smooth(plant.t/.12);plantPoseAt(plant.foot,.22-.1*s,.33-.2*s,.25-.1*s);if(plant.t>=.12)plant={t:0,ph:'return',foot:plant.foot}}
- else if(plant.ph==='return'){const s=smooth(plant.t/.2);plantPoseAt(plant.foot.clone().lerp(deck(),s),.12*(1-s),.13*(1-s),.15*(1-s));if(plant.t>=.2||!air)plantEnd()}
+ // 1. reach: the front foot goes down to the ground beside the ride
+ if(plant.ph==='reach'){if(air){plantEnd();return}const s=smooth(plant.t/.14),spot=plantGroundSpot();plantPoseAt(deck().lerp(spot,s),.1*s,.18*s,.2*s);
+  if(plant.t>=.14){plant={t:0,ph:'plant',foot:spot}}}
+ // 2. plant: stand on that foot, pull the ride up and swing it out, back foot off the deck
+ else if(plant.ph==='plant'){if(air){plantEnd();return}vel*=Math.max(0,1-1.6*dt);const s=smooth(plant.t/.3),u=smooth(plant.t/.22);
+  plantPoseAt(plant.foot,.1+.08*s,.18-.25*s,.2+.1*s,u,u);
+  if(plant.t>=.36){const foot=plant.foot;jump();if(!air){plantEnd();return}hopCut=null;vy*=.8;spinTotal=1;plantAnim={kind:'camplant',time:1,duration:1};plant={t:0,ph:'return',foot};showToast('CAN PLANT! ↗')}}
+ // 3. hop back on: the ride swings back under, both feet return to the deck
+ else if(plant.ph==='return'){const s=smooth(plant.t/.3),f=smooth((plant.t-.06)/.24);plantPoseAt(plant.foot.clone().lerp(deck(),f),.18*(1-s),-.07*(1-s),.3*(1-s),1-s,1-f);if(plant.t>=.3||!air)plantEnd()}
+ // in the air: kick the foot out and swing the ride a little
  else if(plant.ph==='air'){if(!air||plant.t>=.5){plantEnd();return}const k=Math.sin(Math.PI*Math.min(1,plant.t/.5));
-  plantPoseAt(deck().lerp(riderToWorld(new THREE.Vector3(-1.05,.3,.3)),k),.14*k,.12*k,.18*k)}}
+  plantPoseAt(deck().lerp(riderToWorld(new THREE.Vector3(-1.05,.3,.3)),k),.14*k,.12*k,.18*k,.45*k,0)}}
 const _tbFrameP=tbFrame;tbFrame=function(dt){const wasAir=tbWasAir;_tbFrameP(dt);if(air&&!wasAir&&plantAnim){airAnims=[plantAnim];plantAnim=null}try{plantTick(dt)}catch(e){console.warn(e)}};
 
 // ================= Blue Bowl Park: a big kidney bowl with a bump, a street plaza, snake paths and a shade roof =================
-const _trickNameTB=trickName;trickName=function(k,m){return k==='camplant'?'CAM PLANT':_trickNameTB(k,m)};
+const _trickNameTB=trickName;trickName=function(k,m){return k==='camplant'?'CAN PLANT':_trickNameTB(k,m)};
 parks.push({name:'BLUE BOWL PARK',desc:'Big kidney bowl with a bump · street plaza · flat banks · quarter pipe'});
 TB_GOALS['p:3']=[{k:'trick',t:['camplant'],r:100},{k:'grind',s:2,r:150},{k:'line',n:8000,r:250}];
 const bbWhite=mat(0xeef2f0),bbBlue=mat(0x8ccbd8),bbDeep=mat(0x2f6f8c),bbTan=new THREE.MeshStandardMaterial({color:0xd8c39a,map:groundTexture,roughness:.95}),
@@ -1011,13 +1026,13 @@ $('resetBtn').onclick=()=>reset();
 
 // ================= Online riders look like real riders: a copy of the rider model, posed like theirs =================
 // Each update sends the position and turn of the moving parts (body, arms, legs, ride, bars, deck),
-// so a tailwhip, backflip or cam plant on their screen is the same tailwhip, backflip or cam plant on yours.
+// so a tailwhip, backflip or can plant on their screen is the same tailwhip, backflip or can plant on yours.
 const POSE_SPEC=(()=>{const L=[],add=(key,obj,o={})=>{if(!obj)return;obj.name='tbp_'+key;L.push({name:obj.name,s:!!o.s,v:!!o.v})};
  add('performer',performer);add('person',person);add('bryPivot',bryPivot);add('deckPivot',deckPivot);add('bars',bars);
  add('scooter',scooter,{v:1});add('bike',bike,{v:1});add('bikeFrame',bikeFrame);add('bikeBars',bikeBars);add('board',board,{v:1});add('boardDeck',boardDeck);
- add('frontFoot',frontFoot,{v:1});add('rearFoot',rearFoot);add('leftArm',leftArm,{v:1});add('rightArm',rightArm,{v:1});add('gripArms',gripArms,{v:1});
+ add('frontFoot',frontFoot,{v:1});add('rearFoot',rearFoot,{v:1});add('leftArm',leftArm,{v:1});add('rightArm',rightArm,{v:1});add('gripArms',gripArms,{v:1});
  gripArmParts.forEach((p,i)=>{add('gu'+i,p.upper,{s:1});add('gl'+i,p.lower,{s:1});add('gp'+i,p.palm)});
- for(const [k,m] of Object.entries(plantParts))add('plant_'+k,m,{s:1,v:1});frontLegParts.forEach((m,i)=>add('fl'+i,m,{v:1}));
+ for(const [k,m] of Object.entries(plantParts))add('plant_'+k,m,{s:1,v:1});[...frontLegParts,...rearLegParts].forEach((m,i)=>add('fl'+i,m,{v:1}));
  return L})();
 if(typeof bubble!=='undefined'&&bubble)bubble.name='tbp_bubble';
 const POSE_LEN=POSE_SPEC.reduce((n,s)=>n+6+(s.s?3:0)+(s.v?1:0),0);
@@ -1043,4 +1058,11 @@ TBX.cloneRider=lk=>{const a=rider.clone(true),mats=new Map();
  if(lk)for(const [orig,c] of [[shirtMat,lk.sh],[pantsMat,lk.pa],[helmetMat,lk.he],[deckMat,lk.de],[skinMat,lk.sk]]){const m=mats.get(orig);if(m&&Number.isFinite(c)){m.color.setHex(c);if(orig!==skinMat)m.map=null;if(m.emissive)m.emissive.setHex(0);m.needsUpdate=true}}
  return a};
 TBX.curTrick=()=>trickAnim||(plant&&plantTok)||null;
-TBX.trickLabel=c=>c===plantTok?'CAM PLANT':animName(c);
+TBX.trickLabel=c=>c===plantTok?'CAN PLANT':animName(c);
+// During a can plant both hands stay on the bars (scooter and BMX), using the reaching arms
+const _gripTB=updateGripArms;updateGripArms=function(){_gripTB();if(!plant||trickAnim||(rideMode!=='scooter'&&rideMode!=='bmx'))return;
+ gripArms.visible=true;leftArm.visible=false;rightArm.visible=false;rider.updateMatrixWorld(true);
+ const width=look.barStyle===1?1.85:look.barStyle===2?1.55:look.barStyle===3?1.65:look.barStyle===4?1.7:1.35,gripY=look.barStyle===2?.45:0;
+ for(const part of gripArmParts){const shoulder=rider.worldToLocal(person.localToWorld(new THREE.Vector3(part.side*.42,0,-.3)));
+  const target=rider.worldToLocal(rideMode==='bmx'?bikeBars.localToWorld(new THREE.Vector3(part.side*.7,.7,-.2)):handlebar.localToWorld(new THREE.Vector3(part.side*(width/2-.1),gripY,0)));
+  const elbow=shoulder.clone().lerp(target,.52);elbow.y-=.2;elbow.x+=part.side*.1;positionArmSegment(part.upper,shoulder,elbow);positionArmSegment(part.lower,elbow,target);part.palm.position.copy(target)}};

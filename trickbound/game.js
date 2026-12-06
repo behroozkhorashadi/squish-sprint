@@ -849,7 +849,7 @@ function renderGoals(c){const add=(tag,cls,txt)=>{const e=document.createElement
  const d=scootData();for(const k of SS_SKINS)add('p','binding-note',(d.skinsOwned.includes(k.id)?'✓ ':'🔒 ')+k.name+' SKIN'+(d.skinsOwned.includes(k.id)?' · IN THE SHOP':' · '+k.ss[2]));
  add('p','binding-note','Finish 3 goals here to unlock the Trick Helmet in Squish Sprint.');
  add('div','section-label','NEW MOVES');
- add('p','binding-note','PRO TRICKS: tap + (Plus) or the PRO button to switch every trick button to its pro version and jump higher, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
+ add('p','binding-note','INJURIES: fall from too high and you might break something. You ride slower until you heal with medkits (40 TP each): tap ✚ HEAL, press H, or hold − and press D-pad down. CAN PLANT ON THE LIP: ride up a ramp and press B (or the can plant button) at the top to plant on the deck and drop back in.');add('p','binding-note','PRO TRICKS: tap + (Plus) or the PRO button to switch every trick button to its pro version and jump higher, tap + again for basic tricks (hold + to reset). Or hold − (Minus) and press Y double backflip · R double flair · X 1080 · ZL backflip triple whip · ZR 720 double barspin · A front flip · L cash roll · B double front flip. Keyboard: 1-8. LINKING: hop again within a second of landing a trick and land the next one for LINKED ×2, ×3... HOP: tap for a small hop, hold for a big one. CAN PLANT: press the left stick in (or M). On the ground you plant a foot and pop up. On top of a ramp, roll-in or bowl edge you drop in. In the air you kick a foot out. COMBOS: press up to 3 tricks together, like tailwhip + backflip + 180. MANUAL: on the ground press V (keyboard) or your kickless button (controller), then balance with W / S or the stick.')}
 
 // ---- every frame ----
 let tbAcc=0,prevPts=scootData().points,gT=0,gM=0,dT=0,dM=0,prevQp=null;
@@ -916,10 +916,11 @@ function legIK(H,T,a,b,pole){const v=T.clone().sub(H);let d=v.length();const dir
  const al=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-al*al)),pv=pole.clone().sub(H);pv.addScaledVector(dir,-pv.dot(dir));if(pv.lengthSq()<1e-6)pv.set(0,0,1);pv.normalize();
  return {K:H.clone().addScaledVector(dir,al).addScaledVector(pv,h),T:H.clone().addScaledVector(dir,d)}}
 const riderToWorld=v=>rider.localToWorld(v.clone());
+let CP_YAW=-.55;   // the ride turns sideways, across the rider, like a real can plant
 function plantPoseAt(footWorld,lean,drop,side,lift=0,rearUp=0){
  performer.rotation.z=lean;person.position.set(PERSON_BASE.x-side,PERSON_BASE.y-drop,PERSON_BASE.z);
  // the ride comes up off the ground and swings out the other way, hands still on the bars
- bryPivot.position.set(-.3*lift,2.6+.45*lift,1+.15*lift);bryPivot.rotation.z=.9*lift;bryPivot.rotation.x=-.2*lift;rider.updateMatrixWorld(true);
+ bryPivot.position.set(-.3*lift,2.6+.45*lift,1+.15*lift);bryPivot.rotation.z=1.35*lift;bryPivot.rotation.x=-.2*lift;bryPivot.rotation.y=CP_YAW*lift;rider.updateMatrixWorld(true);
  const T=person.worldToLocal(footWorld.clone()),H=plantHip,pole=H.clone().add(new THREE.Vector3(-.45,0,1));const {K,T:F}=legIK(H,T,LEG_A,LEG_B,pole);
  positionArmSegment(plantParts.thigh,H,K);positionArmSegment(plantParts.shin,K,F);plantParts.knee.position.copy(K);plantParts.shoe.position.copy(F).add(new THREE.Vector3(0,.04,.12));plantParts.shoe.rotation.set(0,-.35,0);
  for(const k of ['thigh','knee','shin','shoe'])plantParts[k].visible=true;for(const m of frontLegParts)m.visible=false;frontFoot.visible=false;
@@ -928,7 +929,7 @@ function plantPoseAt(footWorld,lean,drop,side,lift=0,rearUp=0){
  if(rUp){const RT=person.worldToLocal(riderToWorld(REAR_DECK.clone().lerp(REAR_UP,rearUp))),RH=rearHip,rp=RH.clone().add(new THREE.Vector3(.45,0,1));const r=legIK(RH,RT,LEG_A,LEG_B,rp);
   positionArmSegment(plantParts.rthigh,RH,r.K);positionArmSegment(plantParts.rshin,r.K,r.T);plantParts.rknee.position.copy(r.K);plantParts.rshoe.position.copy(r.T).add(new THREE.Vector3(0,.04,.12));plantParts.rshoe.rotation.set(0,.3,0)}}
 function plantEnd(){plant=null;plantTok=null;for(const m of Object.values(plantParts))m.visible=false;for(const m of [...frontLegParts,...rearLegParts])m.visible=true;frontFoot.visible=true;rearFoot.visible=true;
- person.position.copy(PERSON_BASE);if(!trickAnim){performer.rotation.z=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.z=0;bryPivot.rotation.x=0}}
+ person.position.copy(PERSON_BASE);bryPivot.rotation.y=0;if(!trickAnim){performer.rotation.z=0;bryPivot.position.set(0,2.6,1);bryPivot.rotation.z=0;bryPivot.rotation.x=0}}
 function plantGroundSpot(){const w=riderToWorld(new THREE.Vector3(-1.12,0,.4));w.y=ground(w.x,w.z)+.07;return w}
 function camPlant(){if(!started||air||grind||crashTimer>0||drawer||parkLoop||specialCourse||spaceTrampoline||plant||trickAnim)return;if(manual)manualEnd('');plant={t:0,ph:'reach'};plantTok={kind:'camplant'};plantAt=performance.now()}
 function airPlant(){if(!started||!air||drawer||crashTimer>0||plant||trickAnim||spaceTrampoline||specialCourse||parkLoop)return;plant={t:0,ph:'air'};plantTok={kind:'camplant'};
@@ -1142,3 +1143,141 @@ proBtn.onclick=()=>{setProMode(!proMode);proBtn.blur()};proBtnLabel();
 {const acts=document.querySelector('#hud .actions'),gb=$('goalsBtn');if(acts){if(gb)gb.after(proBtn);else acts.prepend(proBtn)}}
 // Pro mode: bigger jumps (about 70% higher), so the big tricks have room
 const _jumpProBig=jump;jump=function(){const was=air;_jumpProBig();if(proMode&&!was&&air&&!spaceTrampoline&&!wardrobe.wings){vy*=1.3;if(hopCut)hopCut.cut*=1.3}};
+
+// ================= Can plant on the lip: ride up a ramp, press B (or the can plant button) at the top =================
+// The front foot goes onto the deck, you stand there with the ride swung out, then turn and drop back in.
+function upRamp(){const s=vel<0?-1:1,fx=Math.sin(heading)*s,fz=Math.cos(heading)*s,g=ground(pos.x,pos.z);return ground(pos.x+fx*.6,pos.z+fz*.6)-g>.25}
+function lipSpot(onGround=false){if(!started||(!air&&!onGround)||trickAnim||plant||crashTimer>0||drawer||grind||parkLoop||specialCourse||spaceTrampoline||destination)return null;
+ let best=null;
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);
+  for(let d=0;d<=2.6;d+=.2){const x=pos.x+dx*d,z=pos.z+dz*d,g=ground(x,z),up=pos.y-g;
+   if(g<1||up<(onGround?-1.7:-.5)||up>2.8||(onGround&&up>-.05))continue;
+   if(Math.abs(ground(x+dx*.5,z+dz*.5)-g)>.12||Math.abs(ground(x+dz*.4,z-dx*.4)-g)>.12||Math.abs(ground(x-dz*.4,z+dx*.4)-g)>.12)continue;
+   const sc=d+Math.abs(up)*.5;if(!best||sc<best.sc)best={sc,x:x+dx*.3,z:z+dz*.3,g:ground(x+dx*.3,z+dz*.3)};break}}
+ if(!best)return null;
+ // only where there is a ramp to drop back into
+ const keep=pos.clone();pos.set(best.x,best.g,best.z);let drop=null;try{drop=findDropIn()}catch(e){}pos.copy(keep);
+ return drop?best:null}
+function lipPlant(s){if(manual)manualEnd('');airAnims=[];spinTotal=0;tiltUsed=false;autoAlign=false;hopCut=null;
+ plant={t:0,ph:'lip',from:pos.clone(),to:new THREE.Vector3(s.x,s.g,s.z)};plantTok={kind:'camplant'};plantAt=performance.now();showToast('CAN PLANT ON THE LIP!')}
+const _airPlantLip=airPlant;airPlant=function(){const s=lipSpot();if(s)lipPlant(s);else _airPlantLip()};
+function lipTick(dt){if(!plant||plant.ph!=='lip')return;
+ const s=smooth(plant.t/.24);vel=0;vy=0;air=false;
+ pos.lerpVectors(plant.from,plant.to,s);pos.y=THREE.MathUtils.lerp(plant.from.y,plant.to.y,s)+Math.sin(Math.PI*s)*.35;rider.position.copy(pos);rider.rotation.x=0;
+ const foot=riderToWorld(new THREE.Vector3(-1.12,0,.4));foot.y=plant.to.y+.07;
+ plantPoseAt(riderToWorld(DECK_FOOT).lerp(foot,s),.1*s,.18*s,.2*s,.3*s,0);
+ if(plant.t>=.24){pos.copy(plant.to);pos.y=ground(pos.x,pos.z);rider.position.copy(pos);rider.updateMatrixWorld(true);plant={t:0,ph:'plant',foot:plantGroundSpot()}}}
+let lipB=false;
+function lipButtons(wasAir){const gp=firstPad(),b=!!(gp&&gp.buttons[bindings.hop]&&gp.buttons[bindings.hop].pressed);
+ if(b&&!lipB&&!padHeld(8)&&!trickAnim){if(air&&wasAir){const s=lipSpot();if(s)lipPlant(s)}
+  else if(!wasAir&&upRamp()){const keepAir=air,keepVy=vy;air=false;const s=lipSpot(true);if(s){vy=0;hopCut=null;lipPlant(s)}else{air=keepAir;vy=keepVy}}}lipB=b}
+const _camPlantLip=camPlant;camPlant=function(){if(!air&&upRamp()){const s=lipSpot(true);if(s){lipPlant(s);return}}_camPlantLip()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&air&&!(e.target instanceof HTMLInputElement)&&!(typeof wardrobe!=='undefined'&&wardrobe.wings)){const s=lipSpot();if(s)lipPlant(s)}});
+
+// ================= Injuries and medkits =================
+// Fall from too high and you might break something. Injuries slow you down until you heal them with medkits,
+// which you buy with TP (trick points).
+const MEDKIT_TP=40;
+const INJ={ankle:{n:'SPRAINED ANKLE',kits:1,speed:.9,jump:.8,trick:1,cast:'leg',fx:'lower hops'},
+ wrist:{n:'BROKEN WRIST',kits:2,speed:.95,jump:.95,trick:1.2,cast:'arm',fx:'slower tricks'},
+ collar:{n:'BROKEN COLLARBONE',kits:2,speed:.9,jump:.9,trick:1.15,cast:'sling',fx:'slower tricks and riding'},
+ arm:{n:'BROKEN ARM',kits:3,speed:.9,jump:.9,trick:1.3,cast:'arm',fx:'much slower tricks'},
+ leg:{n:'BROKEN LEG',kits:4,speed:.65,jump:.6,trick:1.1,cast:'leg',fx:'slow riding and small hops'}};
+let health={inj:[],kits:0,done:{}};
+try{const h=JSON.parse(localStorage.getItem('tbHealth')||'{}');if(Array.isArray(h.inj))health.inj=h.inj.filter(k=>INJ[k]).slice(0,3);if(Number.isFinite(h.kits)&&h.kits>=0)health.kits=Math.floor(h.kits);if(h.done&&typeof h.done==='object')for(const k of health.inj)health.done[k]=Math.max(0,Math.floor(+h.done[k]||0))}catch(e){}
+function saveHealth(){try{localStorage.setItem('tbHealth',JSON.stringify(health))}catch(e){}healthHud()}
+function injMult(stat){let m=1;for(const k of health.inj)m*=INJ[k][stat]||1;return m}
+const _boostInj=scooterBoost;scooterBoost=function(stat){return _boostInj(stat)*(stat==='speed'||stat==='jump'?injMult(stat):1)};
+const _startInj=startTrick;startTrick=function(kind){_startInj(kind);const m=injMult('trick');if(m>1&&trickAnim&&!trickAnim.injSlow){trickAnim.duration*=m;trickAnim.injSlow=true}};
+// casts you can see on the rider
+const castMat=new THREE.MeshStandardMaterial({color:0xf3f1ea,roughness:.9});
+function castOn(mesh,len=.62){if(!mesh||!mesh.geometry)return null;mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+ const r=Math.max(sz.x,sz.z)/2*1.32,cast=new THREE.Mesh(new THREE.CylinderGeometry(r,r,sz.y*len,12),castMat);cast.position.set(c.x,c.y-sz.y*.12,c.z);cast.name='tbcast';cast.visible=false;cast.castShadow=true;mesh.add(cast);return cast}
+const limbMeshes=g=>{const L=[];g&&g.traverse(o=>{if(o.isMesh&&o.name!=='tbcast')L.push(o)});return L};
+const legShin=frontLegParts.filter(m=>m.geometry&&m.geometry.type!=='SphereGeometry').sort((a,b)=>a.position.y-b.position.y)[0];
+const CASTS={leg:[castOn(legShin),castOn(plantParts.shin,.7)],arm:[castOn((gripArmParts.find(p=>p.side===1)||gripArmParts[0]).lower,.7),castOn(limbMeshes(rightArm)[0])],sling:[]};
+{const sling=new THREE.Mesh(new THREE.TorusGeometry(.32,.05,6,16,Math.PI*1.2),castMat);sling.name='tbcast';sling.position.set(.05,-.35,.22);sling.rotation.set(.2,0,-.9);sling.visible=false;person.add(sling);CASTS.sling.push(sling)}
+function showCasts(){const want=new Set(health.inj.map(k=>INJ[k].cast));for(const [k,list] of Object.entries(CASTS))for(const m of list)if(m)m.visible=want.has(k)}
+if(TBX.cloneRider){const _cl=TBX.cloneRider;TBX.cloneRider=lk=>{const a=_cl(lk);a.traverse(o=>{if(o.name==='tbcast')o.visible=false});return a}}
+// HUD: what's hurt, and a HEAL button
+const injBadge=document.createElement('div');injBadge.className='inj-badge';injBadge.hidden=true;$('hud').appendChild(injBadge);
+const healBtn=document.createElement('button');healBtn.id='healBtn';healBtn.type='button';healBtn.innerHTML='✚ <span>HEAL</span>';healBtn.hidden=true;healBtn.onclick=()=>{displayDrawer('health');healBtn.blur()};
+{const acts=document.querySelector('#hud .actions');if(acts){const pb=$('proBtn');if(pb)pb.after(healBtn);else acts.prepend(healBtn)}}
+function kitsNeeded(){return health.inj.reduce((n,k)=>n+Math.max(0,INJ[k].kits-(health.done[k]||0)),0)}
+function healthHud(){const hurt=health.inj.length>0;injBadge.hidden=!hurt;healBtn.hidden=!hurt;
+ injBadge.textContent=hurt?'✚ '+health.inj.map(k=>INJ[k].n).join(' · ')+' · '+kitsNeeded()+' MEDKIT'+(kitsNeeded()===1?'':'S')+' TO HEAL':'';showCasts();
+ if(drawer==='health')renderHealth()}
+function buyKit(){const d=scootData();if(d.points<MEDKIT_TP){showToast('NOT ENOUGH TP · NEED '+MEDKIT_TP);return false}d.points-=MEDKIT_TP;saveScoot();health.kits++;saveHealth();showToast('✚ MEDKIT BOUGHT · −'+MEDKIT_TP+' TP');return true}
+function useKit(){if(!health.inj.length){showToast('NOTHING TO HEAL');return false}if(health.kits<1){showToast('NO MEDKITS · BUY ONE FOR '+MEDKIT_TP+' TP');return false}
+ const k=health.inj[0];health.kits--;health.done[k]=(health.done[k]||0)+1;
+ if(health.done[k]>=INJ[k].kits){health.inj.shift();delete health.done[k];showToast('✚ '+INJ[k].n+' HEALED!')}else showToast('✚ MEDKIT USED · '+(INJ[k].kits-health.done[k])+' MORE FOR YOUR '+INJ[k].n.replace(/^\w+ /,''));
+ toastTime=2.5;saveHealth();return true}
+function healOnce(){if(!health.inj.length)return;if(health.kits<1&&!buyKit())return;useKit()}
+function renderHealth(){const c=$('drawerContent'),saved=$('drawer').scrollTop;c.innerHTML='';const add=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;c.appendChild(e);return e};
+ add('div','section-label','YOUR BODY');
+ if(!health.inj.length)add('p','binding-note','No injuries. Ride on! Big falls from high up can break something, so land your tricks.');
+ for(const k of health.inj){const i=INJ[k],b=add('div','option goal');const s=document.createElement('strong');s.textContent=i.n;const t=document.createElement('span');t.textContent=i.fx+' · needs '+(i.kits-(health.done[k]||0))+' more medkit'+((i.kits-(health.done[k]||0))===1?'':'s');b.append(s,t)}
+ add('div','section-label','MEDKITS');
+ add('p','binding-note','You have '+health.kits+' medkit'+(health.kits===1?'':'s')+' and '+fmtN(scootData().points)+' TP. A medkit costs '+MEDKIT_TP+' TP.');
+ const opt=(title,sub,fn,off)=>{const b=add('button','option');b.type='button';const s=document.createElement('strong');s.textContent=title;const t=document.createElement('span');t.textContent=sub;b.append(s,t);b.disabled=!!off;if(off)b.style.opacity=.45;b.onclick=fn;return b};
+ if(health.inj.length){const need=kitsNeeded(),buy=Math.max(0,need-health.kits);
+  opt('✚ USE A MEDKIT',health.kits?'Heals '+INJ[health.inj[0]].n.toLowerCase():'Buy one first',useKit,health.kits<1);
+  opt('✚ HEAL EVERYTHING','Uses '+need+' medkit'+(need===1?'':'s')+(buy?' · buys '+buy+' for '+buy*MEDKIT_TP+' TP':''),()=>{while(health.inj.length&&(health.kits>0||scootData().points>=MEDKIT_TP))healOnce();if(health.inj.length)showToast('NOT ENOUGH TP TO HEAL EVERYTHING')},health.kits+Math.floor(scootData().points/MEDKIT_TP)<1)}
+ opt('BUY A MEDKIT · '+MEDKIT_TP+' TP','Keep one in your bag for next time',buyKit,scootData().points<MEDKIT_TP);
+ add('p','binding-note','CONTROLLER: A heals (buys a medkit if you need one) · B closes · hold − and press D-pad down to open this. KEYBOARD: H.');
+ $('drawer').scrollTop=saved}
+const _ddHealth=displayDrawer;displayDrawer=function(which){if(which!=='health'){_ddHealth(which);if(which==='shop')shopKits();return}
+ drawer='health';$('drawer').classList.remove('hidden');$('drawerTitle').textContent='Heal up';$('drawerEyebrow').textContent='INJURIES · MEDKITS';renderHealth()};
+function shopKits(){const c=$('drawerContent');if(!c||c.querySelector('.kit-shop'))return;const box=document.createElement('div');box.className='kit-shop';
+ const l=document.createElement('div');l.className='section-label';l.textContent='MEDKITS · '+MEDKIT_TP+' TP EACH';const b=document.createElement('button');b.type='button';b.className='option';
+ b.innerHTML='<strong>✚ BUY A MEDKIT</strong><span></span>';b.querySelector('span').textContent='You have '+health.kits+'. Heals injuries from big falls.';b.onclick=()=>{if(buyKit())displayDrawer('shop')};box.append(l,b);c.prepend(box)}
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat&&!(e.target instanceof HTMLInputElement)){if(drawer==='health')closeDrawer();else displayDrawer('health')}});
+// falling: how hard did you hit? (the same speed as falling from this many metres on Earth)
+// controller: open the heal screen (hold − and press D-pad down), A heals, B closes (menus pause the game, so this runs on its own)
+function healPadTick(){const gp=firstPad();const btn=i=>!!(gp&&gp.buttons[i]&&gp.buttons[i].pressed);
+ const a=btn(1),b=btn(0),dd=btn(13);
+ if(drawer==='health'){if(a&&!healPad.a)healOnce();if(b&&!healPad.b)closeDrawer()}
+ else if(started&&dd&&!healPad.dd&&padHeld(8)&&!drawer&&!air){minusUsed=true;displayDrawer('health')}
+ healPad={a,b,dd}}
+setInterval(()=>{try{healPadTick()}catch(e){}},50);
+let injAir=false,injFallV=0,injPending=0,healPad={a:false,b:false,dd:false};
+function pickInjury(h){const pool=h<6?['ankle','ankle','wrist']:h<10?['wrist','collar','arm','ankle']:['arm','leg','collar','leg'];
+ const fresh=pool.filter(k=>!health.inj.includes(k));return fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:null}
+const _crashInj=crash;crash=function(){const was=crashTimer>0,hard=hardCrash,fromAir=injAir,v=injFallV;_crashInj();
+ if(was||!fromAir||spaceTrampoline||specialCourse||health.inj.length>=3)return;
+ const h=v*v/(2*8.5),chance=Math.min(.9,Math.max(0,(h-3.5)/9)*.75+(hard?.15:0));
+ shake(Math.min(1,.25+h/14));
+ if(Math.random()<chance){const k=pickInjury(h);if(!k)return;health.inj.push(k);health.done[k]=0;saveHealth();
+  showToast('OUCH! '+INJ[k].n+' ✚ HEAL WITH MEDKITS');toastTime=3.5;injPending=.35}};
+const _resetInj=reset;reset=function(){_resetInj();injAir=false;injFallV=0};
+// ================= More realistic riding =================
+// Flat landings from high up take your speed away (land on a down ramp to keep it), the camera jolts on big hits,
+// and you can hear your wheels, grinds and landings.
+let shakeAmt=0;function shake(a){shakeAmt=Math.max(shakeAmt,a)}
+{const _render=renderer.render.bind(renderer);renderer.render=function(s,c){if(shakeAmt>.01&&c===camera){const t=performance.now()/1000,o=c.position.clone();
+  c.position.x+=Math.sin(t*61)*shakeAmt*.22;c.position.y+=Math.sin(t*47+1)*shakeAmt*.26;_render(s,c);c.position.copy(o)}else _render(s,c)}}
+let sfx=null;
+function sfxStart(){if(sfx)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const ctx=new A(),len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+  let b=0;for(let i=0;i<len;i++){b=.97*b+.03*(Math.random()*2-1);d[i]=b*4+(Math.random()*2-1)*.15}
+  const mk=(f,q)=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=ctx.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(ctx.destination);s.start();return {fl,g}};
+  sfx={ctx,buf,roll:mk(380,.8),grind:mk(2600,3)}}catch(e){sfx=null}}
+addEventListener('pointerdown',sfxStart);addEventListener('keydown',sfxStart);
+document.addEventListener('visibilitychange',()=>{if(!sfx)return;if(document.hidden)sfx.ctx.suspend().catch(()=>{});else sfx.ctx.resume().catch(()=>{})});
+function thud(a){if(!sfx||a<.05)return;try{const c=sfx.ctx,s=c.createBufferSource();s.buffer=sfx.buf;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=180+a*220;const g=c.createGain(),t=c.currentTime;
+ g.gain.setValueAtTime(Math.min(.9,a*.8),t);g.gain.exponentialRampToValueAtTime(.001,t+.25+a*.2);s.connect(f).connect(g).connect(c.destination);s.start(t,Math.random());s.stop(t+.6)}catch(e){}}
+function sfxTick(){if(!sfx)return;const c=sfx.ctx,t=c.currentTime,sp=Math.abs(vel);
+ const rolling=started&&!drawer&&!air&&!grind&&crashTimer<=0&&!(plant&&plant.ph==='drop');
+ sfx.roll.g.gain.setTargetAtTime(rolling?Math.min(.16,sp*.007):0,t,.06);sfx.roll.fl.frequency.setTargetAtTime(260+sp*22,t,.1);
+ sfx.grind.g.gain.setTargetAtTime(started&&grind&&crashTimer<=0?Math.min(.09,.03+sp*.004):0,t,.05)}
+const _tbFrameInj=tbFrame;tbFrame=function(dt){const wasAir=injAir,fallV=injFallV;_tbFrameInj(dt);
+ try{lipButtons(wasAir);lipTick(dt)}catch(e){console.warn(e)}
+ if(air){injFallV=Math.max(0,-vy)}
+ else if(wasAir&&crashTimer<=0&&!plant){// just landed
+  let imp=fallV;try{imp=landingImpact(-fallV)}catch(e){}
+  if(imp>7&&!spaceTrampoline&&!specialCourse){vel*=1-Math.min(.4,(imp-7)*.03);shake(Math.min(.6,(imp-7)*.04))}
+  thud(Math.min(1,imp/16));injFallV=0}
+ if(!air&&wasAir&&crashTimer>0)thud(1);
+ injAir=air;shakeAmt*=Math.exp(-7*dt);
+ if(injPending>0&&crashTimer<=0){injPending-=dt;if(injPending<=0){injPending=0;if(!drawer)displayDrawer('health')}}
+ try{sfxTick()}catch(e){}};
+healthHud();

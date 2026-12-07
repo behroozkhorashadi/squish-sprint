@@ -1515,3 +1515,46 @@ const _skLandedBot=skLanded;skLanded=function(anims){
 {const _jumpSk=jump;jump=function(){if(skShow)return;_jumpSk()}}
 {const _tbFrameSk=tbFrame;tbFrame=function(dt){_tbFrameSk(dt);try{skBotFrame(dt)}catch(e){console.warn(e)}}}
 {const _renderSk=renderer.render;renderer.render=function(s,c){if(skCam&&c===camera){camera.position.copy(skCam.pos);camera.lookAt(skCam.look)}return _renderSk.call(this,s,c)}}
+
+// ================= S.K.A.T.E.: the bot copies exactly what you did =================
+// Every jump, the game records your rider's pose in the air. When you set a trick, the bot replays that recording,
+// so it does your exact move: hard tricks, pro tricks, combos and several tricks in one jump.
+let skRecCur=null,skRecWasAir=false,skRecH0=0;
+function skRecTick(dt){
+ if(air&&!skRecWasAir){skRecCur={f:[],T:0};skRecH0=heading}
+ if(air&&skRecCur&&skRecCur.f.length<900){skRecCur.T+=dt;
+  skRecCur.f.push({t:skRecCur.T,p:TBX.poseOut(),rx:rider.rotation.x,ry:rider.rotation.y-skRecH0,rz:rider.rotation.z})}
+ skRecWasAir=air}
+function skRecAt(rec,u){const f=rec.f;let i=0;while(i<f.length-1&&f[i+1].t<=u)i++;return f[i]}
+const skPoseG={nodes:null,posed:true};
+function skPoseSet(q){if(!skBot)return;skPoseG.nodes=TBX.poseNodes(skBot);skPoseG.posed=true;TBX.poseApply(skPoseG,q,1);TBX.rideVis(skBot,rideMode)}
+const _skShowStartRec=skShowStart;skShowStart=function(req){_skShowStartRec(req);const s=skShow;if(!s)return;
+ s.rest=TBX.poseOut();
+ if(req.rec){const T=req.rec.T;s.recT=T;s.hopT=req.miss?T*.78:T;s.hopH=THREE.MathUtils.clamp(T*3.2,2.5,9)}}
+const _skShowTickProc=skShowTick;skShowTick=function(dt){const s=skShow;if(!s.rec){_skShowTickProc(dt);return}
+ s.t+=dt;if(s.landT!==null&&s.miss)s.v=Math.max(0,s.v-16*dt);s.dist+=s.v*dt;
+ const P=s.S.clone().addScaledVector(s.d,s.dist),gy=ground(P.x,P.z);let y=gy,rx=surfacePitch(P.x,P.z,s.yaw0),ry=0,rz=0;
+ const u=s.t-s.tIn;
+ if(u<=0||(s.landT!==null&&!s.miss)){skPoseSet(s.rest);skBotRest();if(s.landT!==null&&s.ry)ry=Math.round(s.ry/Math.PI)*Math.PI}
+ else if(s.landT===null&&u<s.hopT){const k=u/s.hopT;y=gy+4*s.hopH*k*(1-k);const fr=skRecAt(s.rec,u);skPoseSet(fr.p);rx=fr.rx;ry=fr.ry;rz=fr.rz}
+ else{if(s.landT===null){s.landT=s.t;const fr=skRecAt(s.rec,s.hopT);s.landFr=fr;s.ry=fr.ry;
+   try{showToast(s.miss?'BOT FELL! 💥':'BOT LANDED IT ✳')}catch(e){}}
+  if(s.miss){const f=s.t-s.landT,fr=s.landFr;skPoseSet(fr.p);ry=fr.ry;rx=0;rz=s.side*Math.min(1,f/.35)*1.35;y=gy+Math.min(1,f/.35)*.4}
+  else{skPoseSet(s.rest);skBotRest();ry=Math.round(s.ry/Math.PI)*Math.PI}}
+ skBot.position.set(P.x,y,P.z);skBot.rotation.set(rx,s.yaw0+ry,rz);skBotTag.position.set(P.x,y+7.4,P.z);
+ const camT=P.clone().addScaledVector(s.perp,-s.side*15).addScaledVector(s.d,-5);camT.y=Math.max(y,gy)+6;
+ skCam.pos.lerp(camT,1-Math.exp(-3*dt));skCam.look.lerp(new THREE.Vector3(P.x,y+2.2,P.z),1-Math.exp(-6*dt));
+ if(s.landT!==null&&s.t-s.landT>(s.miss?1.7:1.1))skShowEnd()};
+// you set a trick: the bot tries your exact recorded jump
+const _skLandedRec=skLanded;skLanded=function(anims){
+ const rec=skRecCur;
+ if(sk&&sk.wait==='set'&&anims.length&&rec&&rec.f.length>=8){
+  const name=anims.map(animName).join(' + '),n=anims.reduce((s,a)=>s+animCount(a),0),pro=anims.some(a=>a.pro);sk.wait=null;clearTimeout(skTimer);skSay('YOU SET A '+name+'!');
+  const chance=Math.max(.15,.85-.13*(n-1)-(pro?.25:0)-(anims.some(a=>/dpad|quint|buttercup/.test(a.kind))?.2:0)),miss=Math.random()>=chance;
+  skRecCur=null;
+  setTimeout(()=>{if(!sk)return;skSay('YOU SET A '+name+'. WATCH THE BOT TRY IT…');
+   sk.pendingShow={parts:['turn'],rec,miss,since:performance.now(),done:()=>{if(!sk)return;
+    if(!miss){skSay('BOT LANDED YOUR '+name+'. BOT SETS NEXT.');skTimer=setTimeout(skBotSets,1800)}
+    else if(!skLetter('bot')){skSay('BOT MISSED YOUR '+name+'! BOT GETS A LETTER.');skTimer=setTimeout(skBotSets,2200)}}}},900);return}
+ _skLandedRec(anims)};
+{const _tbFrameRec=tbFrame;tbFrame=function(dt){_tbFrameRec(dt);try{skRecTick(dt)}catch(e){console.warn(e)}}}

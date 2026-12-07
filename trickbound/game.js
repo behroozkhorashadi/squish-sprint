@@ -1417,3 +1417,101 @@ const _tbFrameMore=tbFrame;tbFrame=function(dt){_tbFrameMore(dt);try{grTick(dt);
  skEl.style.visibility=drawer?"hidden":"";if(plant&&!mPrevPlant&&plantTok)dailyEvent('plant',{});mPrevPlant=plant;
  if(air)mAirT+=dt;else{if(mWasAir&&crashTimer<=0&&mAirT>=1)dailyEvent('air',{});mAirT=0}mWasAir=air;
 }catch(e){console.warn(e)}};
+
+// ================= S.K.A.T.E.: you can see the bot =================
+// When the bot sets a trick, you stop, the camera pans over to the bot riding past you, and you watch it pop and land the trick.
+// Then the camera comes back and you copy it. When you set a trick, the bot tries it where you can see it, and falls if it misses.
+const SKB_LOOK={sh:0xf2c14e,pa:0x2b3a55,he:0xe2483d,de:0x3d9be9,sk:0xc68b64};
+const SKB_CAN=['tailwhip','barspin','turn','spin360','flip','kickless','bry'];
+let skBot=null,skBotTag=null,skShow=null,skCam=null;
+function skBotModel(){
+ if(skBot&&skBot.userData.mode===rideMode)return skBot;
+ if(skBot&&skBot.parent)skBot.parent.remove(skBot);
+ skBot=TBX.cloneRider(SKB_LOOK);TBX.rideVis(skBot,rideMode);skBot.userData.mode=rideMode;skBot.visible=false;scene.add(skBot);
+ const n={};for(const k of ['performer','person','bryPivot','deckPivot','bars','bike','bikeFrame','bikeBars','boardDeck','frontFoot','rearFoot','leftArm','rightArm'])n[k]=skBot.getObjectByName('tbp_'+k)||null;
+ skBot.userData.n=n;
+ if(!skBotTag){const c=document.createElement('canvas');c.width=128;c.height=56;const x=c.getContext('2d');x.fillStyle='rgba(226,72,61,.92)';
+  x.beginPath();x.roundRect?x.roundRect(4,4,120,48,14):x.rect(4,4,120,48);x.fill();x.fillStyle='#fff';x.font='bold 32px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('BOT',64,30);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;skBotTag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  skBotTag.scale.set(2.2,.96,1);skBotTag.renderOrder=9;skBotTag.visible=false;scene.add(skBotTag)}
+ return skBot}
+function skBotRest(){const n=skBot.userData.n,sb=rideMode==='skateboard';
+ if(n.performer){n.performer.position.set(0,0,0);n.performer.rotation.set(0,0,0)}
+ if(n.person){n.person.position.copy(PERSON_BASE);n.person.rotation.set(0,0,0)}
+ if(n.bryPivot){n.bryPivot.position.set(0,2.6,1);n.bryPivot.rotation.set(0,0,0)}
+ for(const k of ['deckPivot','bars','bike','bikeFrame','bikeBars','boardDeck'])if(n[k])n[k].rotation.set(0,0,0);
+ if(n.frontFoot){n.frontFoot.position.y=-2;n.frontFoot.visible=true}if(n.rearFoot)n.rearFoot.position.y=-2;
+ if(n.leftArm){n.leftArm.rotation.x=sb?0:-.8;n.leftArm.rotation.z=sb?.9:0}if(n.rightArm){n.rightArm.rotation.x=sb?0:-.8;n.rightArm.rotation.z=sb?-.9:0}
+ skBot.traverse(o=>{if(/^tbp_plant_/.test(o.name))o.visible=false;else if(/^tbp_fl\d/.test(o.name))o.visible=true})}
+// the parts of a trick the bot can do (null if it can't)
+function skBotParts(a){if(!a||a.pro)return null;const parts=[a.kind,...(a.extras||(a.extra?[a.extra]:[]))];
+ if(!parts.every(k=>SKB_CAN.includes(k)))return null;if(parts.includes('bry')&&(parts.length>1||rideMode!=='scooter'))return null;return parts}
+function skBotDur(parts){return parts.includes('bry')?.9:Math.max(...parts.map(trickTime))*(parts.length>2?1.3:parts.length>1?1.15:1)}
+// pose the bot partway (t: 0..1, already eased) through a trick; returns the body's extra pitch / yaw / roll
+function skBotPose(parts,t){const n=skBot.userData.n,m=rideMode,ang=Math.sin(Math.PI*t),o={pitch:0,yaw:0,roll:0};
+ for(const k of parts){
+  if(k==='turn'){o.yaw=t*Math.PI;o.roll=ang*.12}
+  else if(k==='spin360'){o.yaw=t*Math.PI*2;o.roll=ang*.12}
+  else if(m==='skateboard'){if(n.frontFoot)n.frontFoot.position.y=-2+ang*.32;if(n.rearFoot)n.rearFoot.position.y=-2+ang*.32;const d=n.boardDeck;if(!d)continue;
+   if(k==='tailwhip')d.rotation.z=t*Math.PI*2;else if(k==='kickless')d.rotation.z=-t*Math.PI*2;else if(k==='barspin')d.rotation.y=t*Math.PI;
+   else if(k==='flip'){d.rotation.z=t*Math.PI*2;d.rotation.y=-t*Math.PI*2;o.yaw=t*Math.PI*2}}
+  else if(k==='flip')o.pitch=t*Math.PI*2;
+  else if(m==='bmx'){if(k==='tailwhip'&&n.bikeFrame)n.bikeFrame.rotation.y=t*Math.PI*2;else if(k==='barspin'&&n.bikeBars)n.bikeBars.rotation.y=t*Math.PI*2;else if(k==='kickless'&&n.bike)n.bike.rotation.z=ang*.7}
+  else{if(k==='tailwhip'&&n.deckPivot)n.deckPivot.rotation.y=t*Math.PI*2;else if(k==='barspin'&&n.bars)n.bars.rotation.y=t*Math.PI*2;else if(k==='kickless'&&n.deckPivot)n.deckPivot.rotation.y=-ang*Math.PI*.85;
+   else if(k==='bry'){if(n.performer)n.performer.position.set(ang*1.25,ang*.9,-ang*.7);if(n.leftArm)n.leftArm.rotation.x=-.8-ang*.3;if(n.rightArm)n.rightArm.rotation.x=-.8-ang*.3;
+    if(n.bryPivot)n.bryPivot.rotation.x=-THREE.MathUtils.clamp((t-.16)/.68,0,1)*Math.PI*2}}}
+ return o}
+// pick a flat strip beside you for the bot to ride along
+function skBotPlan(){const dir=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)),perp=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));let best=null;
+ for(const side of [1,-1])for(const off of [7,11])for(const back of [1,-1]){const d=dir.clone().multiplyScalar(back),S=pos.clone().addScaledVector(perp,side*off).addScaledVector(d,-12);
+  const g0=ground(S.x,S.z);let bad=0;for(let i=0;i<=12;i++){const p=S.clone().addScaledVector(d,i*4);bad=Math.max(bad,Math.abs(ground(p.x,p.z)-g0))}
+  bad+=(back<0?.3:0)+(off>7?.2:0);if(!best||bad<best.bad)best={bad,S,d,side,perp}}
+ return best}
+function skShowStart(req){skBotModel();const plan=skBotPlan(),g=physicsGravity(),dur=skBotDur(req.parts);let vy=12.5;
+ if(.1+dur+.08>2*vy/g)vy=g*(dur+.25)/2;const air=2*vy/g;
+ skShow={...req,t:0,dist:0,v:12,S:plan.S,d:plan.d,side:plan.side,perp:plan.perp,yaw0:Math.atan2(plan.d.x,plan.d.z),g,vy,air,tIn:.9,
+  dur:req.miss?air*1.3:dur,landT:null,landP:0};
+ skBotRest();skBot.visible=true;skBotTag.visible=true;
+ skCam={pos:camera.position.clone(),look:pos.clone().add(new THREE.Vector3(0,2,0))}}
+function skShowEnd(){const s=skShow;skShow=null;skCam=null;if(skBot)skBot.visible=false;if(skBotTag)skBotTag.visible=false;if(s&&s.done&&sk)s.done()}
+function skShowTick(dt){const s=skShow;s.t+=dt;skBotRest();
+ if(s.landT!==null&&s.miss)s.v=Math.max(0,s.v-16*dt);s.dist+=s.v*dt;
+ const P=s.S.clone().addScaledVector(s.d,s.dist),gy=ground(P.x,P.z);let y=gy,pitch=surfacePitch(P.x,P.z,s.yaw0),yaw=0,roll=0;
+ const u=s.t-s.tIn;
+ if(u>0&&s.landT===null){const h=s.vy*u-.5*s.g*u*u;
+  if(h<=0&&u>.2){s.landT=s.t;s.landP=THREE.MathUtils.clamp((u-.1)/s.dur,0,1)}
+  else{y=gy+Math.max(0,h);const p=THREE.MathUtils.clamp((u-.1)/s.dur,0,1),o=skBotPose(s.parts,visualTrickProgress(p));pitch=o.pitch;yaw=o.yaw;roll=o.roll}}
+ if(s.landT!==null){const f=s.t-s.landT;
+  if(s.miss){const o=skBotPose(s.parts,visualTrickProgress(s.landP));yaw=o.yaw;pitch=o.pitch*.0;roll=s.side*Math.min(1,f/.35)*1.35;y=gy+Math.min(1,f/.35)*.4;
+   if(f<.05&&!s.said){s.said=1;try{showToast('BOT FELL! 💥')}catch(e){}}}
+  else{const o=skBotPose(s.parts,1);yaw=s.parts.includes('turn')?Math.PI:0;if(f<.05&&!s.said){s.said=1;try{showToast('BOT LANDED IT ✳')}catch(e){}}}}
+ skBot.position.set(P.x,y,P.z);skBot.rotation.set(pitch,s.yaw0+yaw,roll);
+ skBotTag.position.set(P.x,y+7.4,P.z);
+ // the camera films the bot from your side, a little behind it
+ const camT=P.clone().addScaledVector(s.perp,-s.side*15).addScaledVector(s.d,-5);camT.y=Math.max(y,gy)+6;
+ skCam.pos.lerp(camT,1-Math.exp(-3*dt));skCam.look.lerp(new THREE.Vector3(P.x,y+2.2,P.z),1-Math.exp(-6*dt));
+ if(s.landT!==null&&s.t-s.landT>(s.miss?1.7:1.1))skShowEnd()}
+function skCanShow(){return started&&!air&&!grind&&crashTimer<=0&&!drawer&&!specialCourse&&!parkLoop&&!spaceTrampoline&&!trickAnim&&!(typeof plant!=='undefined'&&plant)}
+function skBotFrame(dt){
+ if(!sk){if(skShow){skShow.done=null;skShowEnd()}return}
+ const req=sk.pendingShow;
+ if(req&&!skShow){if(skCanShow()){sk.pendingShow=null;skShowStart(req)}
+  else if(performance.now()-req.since>7000){sk.pendingShow=null;req.done()}}
+ if(skShow){if(!air){vel=0;slopeVelocity=0}skShowTick(dt)}}
+// the bot sets a trick: you watch it first
+skBotSets=function(){if(!sk)return;sk.wait=null;clearTimeout(skTimer);const p=skPool(),k=p[Math.floor(Math.random()*p.length)];
+ sk.set={keys:[k],name:skName(k)};skSay('WATCH THE BOT SET A TRICK…');
+ sk.pendingShow={parts:[k],miss:false,since:performance.now(),done:()=>{if(!sk)return;sk.wait='copy';skSay('BOT LANDED A '+sk.set.name+'. YOUR TURN: LAND A '+sk.set.name)}}};
+// you set a trick: you watch the bot try it (tricks it can't show are still tried, just off camera)
+const _skLandedBot=skLanded;skLanded=function(anims){
+ if(sk&&sk.wait==='set'&&anims.length===1){const a=anims[0],parts=skBotParts(a);
+  if(parts){const name=animName(a),n=animCount(a);sk.wait=null;clearTimeout(skTimer);skSay("YOU SET A "+name+"!");
+   const chance=Math.max(.15,.85-.13*(n-1)-(/dpad|quint|buttercup/.test(a.kind)?.2:0)),miss=Math.random()>=chance;
+   setTimeout(()=>{if(!sk)return;skSay('YOU SET A '+name+'. WATCH THE BOT TRY IT…');
+    sk.pendingShow={parts,miss,since:performance.now(),done:()=>{if(!sk)return;
+     if(!miss){skSay('BOT LANDED YOUR '+name+'. BOT SETS NEXT.');skTimer=setTimeout(skBotSets,1800)}
+     else if(!skLetter('bot')){skSay('BOT MISSED YOUR '+name+'! BOT GETS A LETTER.');skTimer=setTimeout(skBotSets,2200)}}}},900);return}}
+ _skLandedBot(anims)};
+{const _jumpSk=jump;jump=function(){if(skShow)return;_jumpSk()}}
+{const _tbFrameSk=tbFrame;tbFrame=function(dt){_tbFrameSk(dt);try{skBotFrame(dt)}catch(e){console.warn(e)}}}
+{const _renderSk=renderer.render;renderer.render=function(s,c){if(skCam&&c===camera){camera.position.copy(skCam.pos);camera.lookAt(skCam.look)}return _renderSk.call(this,s,c)}}

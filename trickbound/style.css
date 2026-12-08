@@ -85,3 +85,11 @@
 .daily-skate,.swap-row button{padding:10px 12px;border-radius:10px;border:1px solid #10292d33;background:#d4f66a;color:#10292d;font-weight:800;letter-spacing:.06em;cursor:pointer}
 .swap-box{display:grid;gap:8px;margin-top:18px}.swap-have{margin:0}
 .swap-row{display:flex;gap:8px;flex-wrap:wrap}.swap-row button:disabled{opacity:.4;cursor:default}
+.skate-panel .sk-lvl{font-size:10px;letter-spacing:.14em;opacity:.7;margin-bottom:4px}
+.skate-panel .sk-pick{display:flex;gap:6px;margin-top:8px}
+.skate-panel .sk-pick button{flex:1;padding:9px 4px;border-radius:9px;border:0;background:#d4f66a;color:#10292d;font:800 12px system-ui,sans-serif;letter-spacing:.08em;cursor:pointer}
+.skate-panel .sk-pick button:nth-child(3){background:#ff8a7a}
+.book-box{display:grid;gap:8px;margin-bottom:18px}
+.book-list{display:flex;flex-wrap:wrap;gap:6px}
+.book-chip{padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #10292d22;font-weight:700;font-size:12px}
+.book-empty{padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed #10292d44;font-weight:600}

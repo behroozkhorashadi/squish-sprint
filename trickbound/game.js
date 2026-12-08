@@ -1558,3 +1558,93 @@ const _skLandedRec=skLanded;skLanded=function(anims){
     else if(!skLetter('bot')){skSay('BOT MISSED YOUR '+name+'! BOT GETS A LETTER.');skTimer=setTimeout(skBotSets,2200)}}}},900);return}
  _skLandedRec(anims)};
 {const _tbFrameRec=tbFrame;tbFrame=function(dt){_tbFrameRec(dt);try{skRecTick(dt)}catch(e){console.warn(e)}}}
+
+// ================= S.K.A.T.E.: pick your bot, and the bot sets harder tricks as the game goes on =================
+// EASY bot: single tricks, then two-trick combos. NORMAL: ramps up to three-trick combos and big tricks (Buttercup, Superman, Free Willy).
+// PRO: starts with combos and lands your tricks more often.
+SKB_CAN.push('buttercup','superman','freeWilly');
+const SKB_LEVELS={easy:{name:'EASY',start:1,max:2,copy:-.15},normal:{name:'NORMAL',start:1,max:3,copy:0},pro:{name:'PRO',start:2,max:3,copy:.12}};
+const SKB_SPECIAL_T={bry:.9,buttercup:1.05,superman:.65,freeWilly:.8};
+skBotParts=function(a){if(!a||a.pro)return null;const parts=[a.kind,...(a.extras||(a.extra?[a.extra]:[]))];
+ if(!parts.every(k=>SKB_CAN.includes(k)))return null;if(parts.some(k=>k in SKB_SPECIAL_T)&&parts.length>1)return null;
+ if(parts.includes('bry')&&rideMode==='bmx')return null;return parts};
+skBotDur=function(parts){if(parts.length===1&&parts[0] in SKB_SPECIAL_T)return SKB_SPECIAL_T[parts[0]];return Math.max(...parts.map(trickTime))*(parts.length>2?1.3:parts.length>1?1.15:1)};
+const _skBotPoseBase=skBotPose;skBotPose=function(parts,t){const k=parts[0];if(parts.length!==1||!['buttercup','superman','freeWilly','bry'].includes(k))return _skBotPoseBase(parts,t);
+ const n=skBot.userData.n,m=rideMode,ang=Math.sin(Math.PI*t),o={pitch:0,yaw:0,roll:0};
+ if(m==='skateboard'){if(n.frontFoot)n.frontFoot.position.y=-2+ang*.32;if(n.rearFoot)n.rearFoot.position.y=-2+ang*.32;
+  if(n.boardDeck){n.boardDeck.rotation.y=t*Math.PI*({bry:1,buttercup:2,superman:-1,freeWilly:-2}[k]);n.boardDeck.rotation.z=t*Math.PI*2}return o}
+ if(k==='bry')return _skBotPoseBase(parts,t);
+ if(k==='superman'){if(n.person)n.person.rotation.x=ang*1.3;return o}
+ if(k==='freeWilly'){if(n.performer)n.performer.rotation.x=t*Math.PI*2;if(n.bryPivot){n.bryPivot.rotation.x=-t*Math.PI*2;n.bryPivot.position.z=1+ang*2;n.bryPivot.position.y=2.6+ang*.5}return o}
+ // buttercup
+ if(m==='bmx'){if(n.bikeFrame)n.bikeFrame.rotation.y=t*Math.PI*2;if(n.bikeBars)n.bikeBars.rotation.y=t*Math.PI*2;return o}
+ if(n.performer)n.performer.position.set(ang*2.4,ang*.9,-ang*.3);if(n.leftArm)n.leftArm.rotation.x=-.8-ang*.3;if(n.rightArm)n.rightArm.rotation.x=-.8-ang*.3;
+ if(n.bryPivot)n.bryPivot.rotation.x=-THREE.MathUtils.clamp((t-.16)/.68,0,1)*Math.PI*2;if(n.deckPivot)n.deckPivot.rotation.y=THREE.MathUtils.clamp((t-.24)/.55,0,1)*Math.PI*2;return o};
+// every combo the bot can set, by how hard it is
+function skBotSetList(level){const singles=skPool().map(k=>[k]),out=[];
+ if(level<=1)return singles;
+ const P=['turn','spin360','flip','tailwhip','barspin','kickless'];
+ for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++)if(canMix([P[i]],P[j]))out.push([P[i],P[j]]);
+ if(level===2)return [...out,...out,...singles.filter(s=>s[0]!=='turn')];
+ const three=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++)for(let k=j+1;k<P.length;k++){const L=[P[i],P[j],P[k]];
+  if(canMix([P[i],P[j]],P[k])&&!(L.includes('tailwhip')&&L.includes('barspin')&&L.includes('turn')))three.push(L)}
+ const specials=['superman','freeWilly'].concat(rideMode==='skateboard'?['buttercup','bry']:['buttercup']).map(k=>[k]);
+ return [...three,...specials,...specials,...out]}
+function skSetName(parts){return parts.length>1?comboName(parts):skName(parts[0])}
+function skSetKey(parts){return parts.length>1?[...parts].sort().join('+'):parts[0]}
+const _skDrawLvl=skDraw;skDraw=function(){if(!sk||sk.lvl){_skDrawLvl();if(sk&&sk.lvl){const t=document.createElement('div');t.className='sk-lvl';t.textContent=SKB_LEVELS[sk.lvl].name+' BOT · ROUND '+Math.max(1,sk.round||0);skEl.insertBefore(t,skEl.firstChild)}return}
+ skEl.classList.remove('hidden');skEl.innerHTML='<div class="sk-msg">PICK YOUR BOT</div><div class="sk-pick"></div><button type="button" class="sk-quit">QUIT</button>';
+ const box=skEl.querySelector('.sk-pick');for(const [id,L] of Object.entries(SKB_LEVELS)){const b=document.createElement('button');b.type='button';b.textContent=L.name;
+  b.onclick=()=>{b.blur();if(!sk)return;sk.lvl=id;sk.round=0;skBotSets()};box.appendChild(b)}
+ skEl.querySelector('.sk-quit').onclick=()=>{sk=null;clearTimeout(skTimer);skDraw();showToast('S.K.A.T.E. ENDED')}};
+skStart=function(){if(!started||(typeof bt!=='undefined'&&bt)){showToast('FINISH YOUR BATTLE FIRST');return}if(drawer)closeDrawer();
+ sk={me:0,bot:0,wait:null,set:null,msg:'',lvl:null,round:0};skDraw()};
+skBotSets=function(){if(!sk)return;if(!sk.lvl){skDraw();return}sk.wait=null;clearTimeout(skTimer);sk.round=(sk.round||0)+1;
+ const L=SKB_LEVELS[sk.lvl],level=Math.min(L.max,L.start+Math.floor((sk.round-1)/2)),list=skBotSetList(level),parts=list[Math.floor(Math.random()*list.length)];
+ const name=skSetName(parts),how=parts.length>1?' (PRESS THE BUTTONS TOGETHER)':'';
+ sk.set={keys:[skSetKey(parts)],name};skSay('WATCH THE BOT SET A TRICK…');
+ sk.pendingShow={parts,miss:false,since:performance.now(),done:()=>{if(!sk)return;sk.wait='copy';skSay('BOT LANDED A '+name+'. YOUR TURN: LAND A '+name+how)}}};
+// how good the bot is at copying you
+{const _rnd=Math.random;const _skLandedLvl=skLanded;skLanded=function(anims){if(!sk||sk.wait!=='set'||!sk.lvl){_skLandedLvl(anims);return}
+ const adj=SKB_LEVELS[sk.lvl].copy;Math.random=()=>THREE.MathUtils.clamp(_rnd()-adj,0,.9999);try{_skLandedLvl(anims)}finally{Math.random=_rnd}}}
+
+// ================= Trick Book: every different trick you land goes in your book. Every 10 new tricks: +100 TP =================
+let tbBook={};try{tbBook=JSON.parse(localStorage.getItem('tbBook')||'{}')||{}}catch(e){tbBook={}}
+function bookOf(m){return tbBook[m]||(tbBook[m]={})}
+function bookTotal(){return Object.values(tbBook).reduce((s,b)=>s+Object.keys(b).length,0)}
+function bookAdd(anims){let added=0;const b=bookOf(rideMode);
+ for(const a of anims){const k=animKey(a);if(!k||b[k])continue;b[k]=animName(a);added++}
+ if(!added)return;try{localStorage.setItem('tbBook',JSON.stringify(tbBook))}catch(e){}
+ const tot=bookTotal(),before=tot-added;
+ if(Math.floor(tot/10)>Math.floor(before/10)){scootData().points+=100;saveScoot();showToast('📖 '+tot+' TRICKS IN YOUR TRICK BOOK! +100 TP')}
+ else setTimeout(()=>{try{showToast('📖 NEW IN YOUR TRICK BOOK: '+anims.map(animName).join(' + ')+' ('+tot+')')}catch(e){}},1300)}
+{const _blBook=battleLanded;battleLanded=function(anims){_blBook(anims);try{if(anims&&anims.length)bookAdd(anims)}catch(e){console.warn(e)}}}
+function renderBook(){const c=$('drawerContent');if(!c||c.querySelector('.book-box'))return;const b=bookOf(rideMode),names=Object.values(b).sort(),tot=bookTotal();
+ const box=document.createElement('div');box.className='book-box';
+ const h=document.createElement('div');h.className='section-label';h.textContent='📖 TRICK BOOK · '+rideModes[rideMode].name+' · '+names.length+' TRICKS · NEXT +100 TP AT '+(Math.floor(tot/10)+1)*10+' (ALL RIDES: '+tot+')';box.appendChild(h);
+ const list=document.createElement('div');list.className='book-list';
+ if(!names.length){const e=document.createElement('div');e.className='book-empty';e.textContent='Land a trick to start your book. Try combos and pro tricks to fill it up!';list.appendChild(e)}
+ for(const n of names){const s=document.createElement('span');s.className='book-chip';s.textContent=n;list.appendChild(s)}
+ box.appendChild(list);const daily=c.querySelector('.daily-box');if(daily)daily.after(box);else c.prepend(box)}
+{const _ddBook=displayDrawer;displayDrawer=function(which){_ddBook(which);if(which==='goals')try{renderBook()}catch(e){console.warn(e)}}}
+
+// ================= Sparks on rails and dust when you land =================
+function makeFx(n,size,color){const g=new THREE.BufferGeometry(),p=new Float32Array(n*3).fill(-1e4);g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ const pts=new THREE.Points(g,new THREE.PointsMaterial({size,color,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true}));pts.frustumCulled=false;scene.add(pts);
+ return {pts,p,v:new Float32Array(n*3),life:new Float32Array(n),n,i:0}}
+const fxSpark=makeFx(160,.28,0xffc04a),fxDust=makeFx(120,.75,0xcbbfa6);fxDust.pts.material.opacity=.55;
+function fxEmit(f,x,y,z,vx,vy,vz,life){const i=f.i;f.i=(f.i+1)%f.n;f.p[i*3]=x;f.p[i*3+1]=y;f.p[i*3+2]=z;f.v[i*3]=vx;f.v[i*3+1]=vy;f.v[i*3+2]=vz;f.life[i]=life}
+function fxStep(f,dt,g,drag){const p=f.p,v=f.v;for(let i=0;i<f.n;i++){if(f.life[i]<=0)continue;f.life[i]-=dt;if(f.life[i]<=0){p[i*3+1]=-1e4;continue}
+  const k=Math.exp(-drag*dt);v[i*3]*=k;v[i*3+2]*=k;v[i*3+1]-=g*dt;p[i*3]+=v[i*3]*dt;p[i*3+1]+=v[i*3+1]*dt;p[i*3+2]+=v[i*3+2]*dt}
+ f.pts.geometry.attributes.position.needsUpdate=true}
+let fxWasAir=false,fxVy=0,fxAcc=0;
+function fxTick(dt){
+ if(grind&&crashTimer<=0){fxAcc+=dt*Math.min(70,20+Math.abs(vel)*1.6);const sx=Math.sin(heading),sz=Math.cos(heading);
+  while(fxAcc>=1){fxAcc--;const a=Math.random()*Math.PI*2,s=1+Math.random()*3;
+   fxEmit(fxSpark,pos.x+(Math.random()-.5)*.4,pos.y+.05,pos.z+(Math.random()-.5)*.4,-sx*Math.abs(vel)*.25+Math.cos(a)*s,2+Math.random()*4,-sz*Math.abs(vel)*.25+Math.sin(a)*s,.25+Math.random()*.35)}}
+ else fxAcc=0;
+ if(fxWasAir&&!air&&!grind&&crashTimer<=0){const hard=Math.min(1,Math.abs(fxVy)/25),n=8+Math.round(hard*20),y=ground(pos.x,pos.z)+.15;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*4*(.5+hard);fxEmit(fxDust,pos.x+Math.cos(a)*.6,y,pos.z+Math.sin(a)*.6,Math.cos(a)*s,.6+Math.random()*1.6,Math.sin(a)*s,.45+Math.random()*.45)}}
+ if(air)fxVy=vy;fxWasAir=air;
+ fxStep(fxSpark,dt,22,1.5);fxStep(fxDust,dt,2.5,3.5)}
+{const _tbFrameFx=tbFrame;tbFrame=function(dt){_tbFrameFx(dt);try{fxTick(dt)}catch(e){console.warn(e)}}}

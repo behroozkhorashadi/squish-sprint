@@ -1725,3 +1725,87 @@ function drawRiders(){const here=TBX.place(),list=TBX.peers().filter(x=>x.p),ss=
  if(!list.length&&!ss.length)row('Nobody else','#9aa','Nobody else is online right now',null,null);
  rlEl.querySelector('.rl-note').textContent='Can\'t find someone? You both need the same version: the website and the Claude copy are separate.'}
 TBX.showRiders=function(){if(!rlEl.classList.contains('hidden')){closeRiders();return}rlEl.classList.remove('hidden');drawRiders();clearInterval(rlTimer);rlTimer=setInterval(()=>{if(rlEl.classList.contains('hidden'))clearInterval(rlTimer);else drawRiders()},1000)};
+
+// ================= More real: knees that bend, crouch / pop / absorb, concrete you can see, shiny metal, a soft shadow under you =================
+// All of this is only how things look. It is applied just before each picture is drawn and put back right after, so riding and tricks work exactly as before.
+const RL={c:0,cv:0,wasAir:false,lastVy:0,legs:[],g23:null,on:true};
+{const mk=()=>{const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,1,12),pantsMat),knee=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),pantsMat),shin=new THREE.Mesh(new THREE.CylinderGeometry(.12,.1,1,12),pantsMat);
+  for(const m of [thigh,knee,shin]){m.castShadow=true;m.visible=false;m.name='tbreal_leg';person.add(m)}return {thigh,knee,shin}};
+ RL.legs=[{...mk(),foot:frontFoot,hip:plantHip.clone(),parts:frontLegParts,side:-1},{...mk(),foot:rearFoot,hip:rearHip.clone(),parts:rearLegParts,side:1}];
+ RL.g23=person.children.find(c=>c.isGroup&&c.children.length===2&&Math.abs(c.position.y+2.65)<.01)||null;}
+const RL_A=.56,RL_B=.56;
+// how low the rider is (0 = standing tall, 1 = deep squat), sprung so it moves like legs do
+function realTick(dt){
+ if(!started||crashTimer>0){RL.c=0;RL.cv=0;RL.wasAir=air;return}
+ let target=.1+.12*Math.min(1,Math.abs(vel)/22);
+ if(manual)target=.18;if(grind)target=.32;
+ if(air){const t=trickAnim||airAnims.length;target=t?.5:(vy>2?.22:vy>-6?.34:.2)}// tuck in the air, open up to land
+ if(air&&!RL.wasAir)RL.c=Math.min(RL.c,.02),RL.cv=-1.5;// pop: legs straighten hard as you leave the ground
+ if(!air&&RL.wasAir){const hit=Math.max(0,-RL.lastVy);RL.c=Math.min(.95,RL.c+THREE.MathUtils.clamp(.18+hit*.028,.18,.62));RL.cv=2.2}// soak up the landing
+ const k=140,d=2*Math.sqrt(k)*.8;RL.cv+=((target-RL.c)*k-RL.cv*d)*dt;RL.c=THREE.MathUtils.clamp(RL.c+RL.cv*dt,0,1);
+ RL.wasAir=air;RL.lastVy=vy}
+const _rlTick=tbFrame;tbFrame=function(dt){_rlTick(dt);try{realTick(Math.min(dt,.05))}catch(e){}};
+const RL_FRONT_REST=new THREE.Vector3(-.12,-2,.06),RL_REAR_REST=new THREE.Vector3(.12,-2,-.76);
+function realPose(){
+ const planting=plantParts.thigh.visible||plantParts.rthigh.visible,save={pp:person.position.clone(),la:leftArm.position.clone(),ra:rightArm.position.clone(),lr:leftArm.rotation.x,rr:rightArm.rotation.x,f:[],g:[],hide:[]};
+ if(!rider.visible||planting)return null;
+ const holding=gripArms.visible,c=holding?0:RL.c,drop=c*.62,back=c*.16;
+ // remember the feet where they are now (in the rider's space), then lower the body and put the feet back on the deck
+ rider.updateMatrixWorld(true);const feet=RL.legs.map(L=>L.foot.getWorldPosition(new THREE.Vector3()));
+ person.position.y-=drop;person.position.z-=back;leftArm.position.y-=drop;rightArm.position.y-=drop;leftArm.position.z-=back;rightArm.position.z-=back;
+ // hands stay on the bars: the arms swing up as the shoulders go down
+ if(rideMode!=='skateboard'&&drop>.005)for(const A of [leftArm,rightArm]){const r=A.rotation.x;if(r<-.3&&r>-1.4){const cc=Math.cos(-r)-drop/.95;A.rotation.x=-Math.acos(THREE.MathUtils.clamp(cc,-.2,1))}}
+ person.updateMatrixWorld(true);
+ RL.legs.forEach((L,i)=>{save.f.push(L.foot.position.clone());if(L.foot.visible)L.foot.position.copy(person.worldToLocal(feet[i]))});
+ if(RL.g23){RL.g23.children.forEach((k,i)=>{save.g.push(k.position.clone());const f=RL.legs[i].foot;k.position.copy(f.position).sub(RL.g23.position)})}
+ // bend the knees: hip to ankle with a two-bone leg, knee pointing forward and a little out
+ for(const L of RL.legs){const show=L.foot.visible&&L.parts.every(m=>m.visible);
+  if(!show){L.thigh.visible=L.knee.visible=L.shin.visible=false;continue}
+  const mat=L.parts[0].material;L.thigh.material=L.knee.material=L.shin.material=mat;
+  const ankle=L.foot.position.clone().add(new THREE.Vector3(0,.09,-.04)),pole=L.hip.clone().add(new THREE.Vector3(L.side*.25,-.2,1.4));
+  const {K,T}=legIK(L.hip,ankle,RL_A,RL_B,pole);positionArmSegment(L.thigh,L.hip,K);positionArmSegment(L.shin,K,T);L.knee.position.copy(K);
+  L.thigh.visible=L.knee.visible=L.shin.visible=true;for(const m of L.parts){m.visible=false;save.hide.push(m)}}
+ return save}
+function realUnpose(save){if(!save)return;person.position.copy(save.pp);leftArm.position.copy(save.la);rightArm.position.copy(save.ra);leftArm.rotation.x=save.lr;rightArm.rotation.x=save.rr;
+ RL.legs.forEach((L,i)=>{if(save.f[i])L.foot.position.copy(save.f[i]);L.thigh.visible=L.knee.visible=L.shin.visible=false});
+ if(RL.g23)RL.g23.children.forEach((k,i)=>{if(save.g[i])k.position.copy(save.g[i])});for(const m of save.hide)m.visible=true}
+
+// ---- soft contact shadow right under the ride ----
+const RL_blob=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(.45,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,color:0x000000,opacity:.5}));
+ m.renderOrder=1;m.name='tbreal_blob';m.frustumCulled=false;scene.add(m);return m})();
+function blobTick(){const b=RL_blob;if(!started||!rider.visible||spaceTrampoline){b.visible=false;return}
+ let gy;try{gy=ground(pos.x,pos.z)}catch(e){gy=NaN}if(!Number.isFinite(gy)){b.visible=false;return}
+ const h=Math.max(0,rider.position.y-gy);if(h>9){b.visible=false;return}
+ const e=.6,nx=(ground(pos.x-e,pos.z)-ground(pos.x+e,pos.z))/(2*e),nz=(ground(pos.x,pos.z-e)-ground(pos.x,pos.z+e))/(2*e),n=new THREE.Vector3(nx,1,nz).normalize();
+ if(!Number.isFinite(n.x)||n.y<.35){b.visible=false;return}
+ b.visible=true;b.position.set(pos.x,gy+.04,pos.z);b.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);
+ const yawQ=new THREE.Quaternion().setFromAxisAngle(n,heading);b.quaternion.premultiply(yawQ);
+ const s=1+h*.12;b.scale.set((rideMode==='bmx'?2.2:1.8)*s,(rideMode==='bmx'?5.4:3.9)*s,1);b.material.opacity=.55*Math.max(0,1-h/9)}
+
+// ---- concrete, painted wood and dirt get real surface detail (no textures needed, works on every ramp size) ----
+const RL_riderMats=new Set();rider.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>RL_riderMats.add(m))});
+const RL_NOISE=`varying vec3 vGrW;float grH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float grN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(grH(i),grH(i+vec3(1,0,0)),f.x),mix(grH(i+vec3(0,1,0)),grH(i+vec3(1,1,0)),f.x),f.y),mix(mix(grH(i+vec3(0,0,1)),grH(i+vec3(1,0,1)),f.x),mix(grH(i+vec3(0,1,1)),grH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+function realSurface(m){if(m.__tbReal||!m.isMeshStandardMaterial||m.map||m.roughness<.7||m.transparent||RL_riderMats.has(m))return;m.__tbReal=true;
+ const prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrW;').replace('#include <project_vertex>','#include <project_vertex>\nvGrW=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RL_NOISE)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    float grBig=grN(vGrW*.11)*.6+grN(vGrW*.37)*.4,grFine=grN(vGrW*2.7)*.55+grN(vGrW*6.1)*.45,grSpk=step(.975,grH(floor(vGrW*11.)));
+    diffuseColor.rgb*=mix(.84,1.07,grBig)*mix(.96,1.03,grFine)*(1.-grSpk*.12);`)
+   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    roughnessFactor=clamp(roughnessFactor*(.78+.3*grFine)-(1.-grBig)*.1,.38,1.);`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {float grh=grN(vGrW*3.3);vec2 dH=vec2(dFdx(grh),dFdy(grh));vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),R1=cross(sY,normal),R2=cross(normal,sX);float fD=dot(sX,R1);
+     float k=.2*clamp(1.-length(vViewPosition)/35.,0.,1.);vec3 grG=sign(fD)*(dH.x*R1+dH.y*R2);normal=normalize(abs(fD)*normal-grG*k);}`)};
+ const pk=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):null;m.customProgramCacheKey=()=>(pk?pk():'')+'tbreal1';m.needsUpdate=true}
+let RL_scanAt=0;function realScan(now){if(now-RL_scanAt<1200)return;RL_scanAt=now;
+ scene.traverse(o=>{if(!o.isMesh||!o.material)return;let p=o;while(p){if(p===rider||p.name==='tbreal_blob')return;p=p.parent}(Array.isArray(o.material)?o.material:[o.material]).forEach(realSurface)})}
+// rails, coping and poles: real metal that reflects the sky
+try{metal.metalness=.9;metal.roughness=.3;metal.color.multiplyScalar(1.25);metal.needsUpdate=true}catch(e){}
+
+const _rlRender=renderer.render;renderer.render=function(s,c){if(c!==camera||!RL.on)return _rlRender.call(this,s,c);
+ let save=null;try{realScan(performance.now());blobTick();save=realPose()}catch(e){save=null}
+ try{return _rlRender.call(this,s,c)}finally{try{realUnpose(save)}catch(e){}}};
+TBX.real=RL;

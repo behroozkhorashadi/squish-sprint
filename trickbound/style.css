@@ -93,3 +93,8 @@
 .book-list{display:flex;flex-wrap:wrap;gap:6px}
 .book-chip{padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #10292d22;font-weight:700;font-size:12px}
 .book-empty{padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed #10292d44;font-weight:600}
+.rider-finder{position:fixed;inset:0;pointer-events:none;z-index:6}
+.rf-chip{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:999px;border:2px solid var(--c,#ff5d8f);background:rgba(12,37,37,.86);color:#f7f6e9;font:800 12px/1 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px #0006}
+.rf-chip i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,#ff5d8f);color:#10292d;font-style:normal;font-size:12px}
+.rf-chip span{opacity:.75;font-weight:700}
+#onlineInfo{cursor:pointer}

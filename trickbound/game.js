@@ -479,9 +479,9 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
  const r2=v=>Math.round(v*100)/100;
  // little pill under the gravity line
  const pill=document.createElement('small');pill.id='onlineInfo';pill.hidden=true;
- (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()&&TBX.askPassword)TBX.askPassword()};
+ (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()){if(TBX.askPassword)TBX.askPassword()}else if(TBX.joinAway)TBX.joinAway()};
  function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE: TAP HERE FOR THE SQUISH SPRINT PASSWORD';pill.classList.add('locked');return}pill.classList.remove('locked');const here=place(),away=net.list().filter(x=>x.p&&x.p.pl!==here).length,ss=TBX.ssCount?TBX.ssCount():0,bits=[];
-  if(n)bits.push(n+(n===1?' RIDER':' RIDERS')+' HERE');if(away)bits.push(away+' IN ANOTHER PARK');if(ss)bits.push(ss+' IN SQUISH SPRINT');
+  if(n)bits.push(n+(n===1?' RIDER':' RIDERS')+' HERE');if(away)bits.push(away+' IN ANOTHER PARK (TAP TO JOIN)');if(ss)bits.push(ss+' IN SQUISH SPRINT');
   pill.textContent=bits.length?'🌐 ONLINE · '+bits.join(' · '):'🌐 ONLINE · NOBODY ELSE ON YET'}
 
  // ---- connection ----
@@ -565,7 +565,7 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
    if(g.tt.s.visible&&now>g.trickUntil)g.tt.s.visible=false;}
  }
  requestAnimationFrame(tick);
- TBX.net=()=>net;TBX.key=()=>myKey;TBX.peers=()=>net?net.list():[];TBX.place=place;TBX.name=myName;TBX.color=myColor;TBX.flush=()=>{lastSend=0};
+ TBX.net=()=>net;TBX.ghosts=()=>ghosts;TBX.key=()=>myKey;TBX.peers=()=>net?net.list():[];TBX.place=place;TBX.name=myName;TBX.color=myColor;TBX.flush=()=>{lastSend=0};
 })();
 
 // ================= More realistic riding, tricks and landings =================
@@ -705,7 +705,7 @@ function lineLose(){if(line&&line.pts>=100)lineFlash('lost','LINE LOST','YOU BAI
 let manual=null;
 function manualStart(){if(!started||air||grind||crashTimer>0||parkLoop||specialCourse||spaceTrampoline||drawer)return;
  if(Math.abs(vel)<2){showToast('ROLL A LITTLE FASTER TO MANUAL');return}manual={t:0,b:.12,v:0,m:0};showToast('MANUAL! · W / S TO BALANCE');meterEl.classList.remove('hidden')}
-function manualEnd(msg){if(!manual)return;manual=null;performer.rotation.x=0;performer.position.set(0,0,0);meterEl.classList.add('hidden');if(msg)showToast(msg)}
+function manualEnd(msg){if(!manual)return;manual=null;performer.rotation.x=0;performer.position.set(0,0,0);if(!trickAnim){bryPivot.position.set(0,2.6,1);bryPivot.rotation.x=0}meterEl.classList.add('hidden');if(msg)showToast(msg)}
 const _trickM=trick;
 trick=function(kind){if(kind==='kickless'&&started&&!air&&!grind&&!drawer&&crashTimer<=0&&!spaceTrampoline&&!specialCourse){manual?manualEnd('MANUAL DONE ✓'):manualStart();return}return _trickM(kind)};
 
@@ -870,7 +870,8 @@ function tbFrame(dt){
    if(back)vel+=Math.sign(vel)*11*dt;
    lineAdd(80*dt,'MANUAL',0);if(manual.t>=1&&!manual.m){manual.m=1;lineAdd(0,'MANUAL',1)}missionEvent({k:'manual',s:manual.t});
    if(manual.b>1){vel*=.6;manualEnd('LOOPED OUT! · TOO FAR BACK')}else if(manual.b<-1){vel*=.7;manualEnd('NOSE DOWN! · TOO FAR FORWARD')}
-   else{const th=.3+manual.b*.16,rz=rideMode==='bmx'?-.9:-.65;performer.rotation.x=-th;performer.position.y=-rz*Math.sin(th);performer.position.z=rz*(1-Math.cos(th));meterEl.firstChild.style.top=(50-manual.b*45)+'%'}}}
+   else{const th=.3+manual.b*.16,rz=rideMode==='bmx'?-2.35:rideMode==='skateboard'?-.92:-1.35;performer.rotation.x=-th;performer.position.y=-rz*Math.sin(th);performer.position.z=rz*(1-Math.cos(th));
+    {/* the scooter / bike / board tips up on its back wheel too, not just the rider */const a=-th,vy=2.6,vz=1-rz;bryPivot.rotation.x=a;bryPivot.position.set(0,vy*Math.cos(a)-vz*Math.sin(a),rz+vy*Math.sin(a)+vz*Math.cos(a))}meterEl.firstChild.style.top=(50-manual.b*45)+'%'}}}
  // grinds and drifts keep a line going
  if(grind){gT+=dt;lineAdd(60*dt,'GRIND',0);if(gT>=1&&!gM){gM=1;lineAdd(0,'GRIND',1)}missionEvent({k:'grind',s:gT})}else{gT=0;gM=0}
  if(bmxDrift&&!air){dT+=dt;lineAdd(50*dt,'DRIFT',0);if(dT>=1&&!dM){dM=1;lineAdd(0,'DRIFT',1)}missionEvent({k:'drift',s:dT})}else{dT=0;dM=0}
@@ -1648,3 +1649,54 @@ function fxTick(dt){
  if(air)fxVy=vy;fxWasAir=air;
  fxStep(fxSpark,dt,22,1.5);fxStep(fxDust,dt,2.5,3.5)}
 {const _tbFrameFx=tbFrame;tbFrame=function(dt){_tbFrameFx(dt);try{fxTick(dt)}catch(e){console.warn(e)}}}
+
+// ================= Find online riders =================
+// Arrows at the edge of the screen point to online riders you can't see, with their name and how far away they are.
+// Far-away riders get a tall colored beam over them, and name tags stay big enough to read.
+// Tap an arrow to ride over to that rider. If they're in another park, tap the ONLINE line to join them.
+const rfEl=document.createElement('div');rfEl.className='rider-finder';document.body.appendChild(rfEl);
+const rfChips=new Map(),rfBeams=new Map();
+function rfColor(c){return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#ff5d8f'}
+function rfChip(id){let c=rfChips.get(id);if(c)return c;
+ c=document.createElement('button');c.type='button';c.className='rf-chip';c.innerHTML='<i>➤</i><b></b><span></span>';
+ c.onclick=e=>{e.stopPropagation();c.blur();rideToRider(id)};rfEl.appendChild(c);rfChips.set(id,c);return c}
+function rfBeam(id,color){let b=rfBeams.get(id);if(b)return b;
+ b=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,70,12,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(rfColor(color)),transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+ b.frustumCulled=false;scene.add(b);rfBeams.set(id,b);return b}
+function rideToRider(id){const gs=TBX.ghosts&&TBX.ghosts(),g=gs&&gs.get(id);if(!g)return;
+ if(!started||air||grind||crashTimer>0||drawer||specialCourse||parkLoop||spaceTrampoline){showToast(air||grind?'LAND FIRST, THEN TAP AGAIN':'CAN\'T RIDE OVER RIGHT NOW');return}
+ if(typeof skShow!=='undefined'&&skShow)return;
+ const h=g.ry||0,sx=Math.sin(h),cz=Math.cos(h),gy=ground(g.x,g.z);let x=g.x-sx*4+cz*7,z=g.z-cz*4-sx*7,best=1e9;
+ // pick a spot next to them on the same level, where the camera behind you isn't inside a wall
+ for(const [back,side] of [[10,0],[16,0],[4,7],[4,-7],[0,9],[0,-9],[-9,0]]){const px=g.x-sx*back+cz*side,pz=g.z-cz*back-sx*side,py=ground(px,pz),
+   camx=px-sx*14,camz=pz-cz*14,bad=Math.abs(py-gy)+(ground(camx,camz)>py+5?50:0)+(ground(px-sx*6,pz-cz*6)>py+3?20:0)+(typeof obstacles!=="undefined"&&obstacles.some(o=>Math.abs(px-o.x)<o.w/2+1.2&&Math.abs(pz-o.z)<o.d/2+1.2)?30:0)+side*side*.01;if(bad<best){best=bad;x=px;z=pz}}
+ pos.set(x,ground(x,z),z);heading=h;vel=0;vy=0;driftX=driftZ=0;rider.position.copy(pos);rider.rotation.set(0,h,0);
+ camera.position.set(x-Math.sin(h)*14,pos.y+8,z-Math.cos(h)*14);camera.lookAt(pos);
+ showToast('RIDING WITH '+String(g.name||'RIDER').toUpperCase()+' 👋')}
+TBX.joinAway=function(){const here=TBX.place(),away=TBX.peers().filter(x=>x.p&&x.p.pl&&x.p.pl!==here);if(!away.length)return;
+ if(!started){showToast('PRESS LET\'S RIDE FIRST');return}if(drawer)closeDrawer();
+ const count={};for(const a of away)count[a.p.pl]=(count[a.p.pl]||0)+1;const pl=Object.keys(count).sort((a,b)=>count[b]-count[a])[0],who=away.find(a=>a.p.pl===pl);
+ try{if(pl.startsWith('p:')){const i=+pl.slice(2);if(!parks[i])return;if(destination||specialCourse||spaceTrampoline)reset();park=i;buildPark(park);reset()}
+  else if(pl==='tr')startSpaceTrampoline();else if(pl==='wf')startWaterfall();else if(pl.startsWith('d:'))travelTo(pl.slice(2));else return}catch(e){console.warn(e);return}
+ showToast('GOING TO '+String(who.p.n||'RIDER').toUpperCase()+'…');if(pl.startsWith('p:'))setTimeout(()=>rideToRider(who.id),600)};
+const rfV=new THREE.Vector3();
+function rfTick(){const gs=TBX.ghosts?TBX.ghosts():null,W=innerWidth,H=innerHeight,seen=new Set();
+ if(gs&&started&&!drawer)for(const [id,g] of gs){seen.add(id);const d=Math.hypot(g.x-rider.position.x,g.z-rider.position.z),chip=rfChip(id),beam=rfBeam(id,g.color);
+  // the beam: easy to spot from far away
+  beam.visible=d>30;if(beam.visible){beam.position.set(g.x,g.y+35,g.z);beam.material.opacity=Math.min(.32,.1+d/400)}
+  // the name tag grows with distance so you can still read it
+  const nt=g.tags&&g.tags[0]&&g.tags[0].s;if(nt){nt.visible=camera.position.distanceTo(g.actor.position)>9;const f=THREE.MathUtils.clamp(d/24,1,4);nt.scale.set(2.8*f,.7*f,1);nt.position.y=5.3+(f-1)*.5;nt.material.depthTest=false;nt.renderOrder=8}
+  // the arrow chip
+  rfV.set(g.x,g.y+3,g.z).project(camera);const behind=rfV.z>1;let sx=rfV.x,sy=rfV.y;if(behind){sx=-sx;sy=-sy}
+  const onScreen=!behind&&Math.abs(sx)<.9&&Math.abs(sy)<.85;
+  if(onScreen&&d<35){chip.hidden=true;continue}
+  chip.hidden=false;chip.style.setProperty('--c',rfColor(g.color));chip.querySelector('b').textContent=String(g.name||'Rider').slice(0,14);chip.querySelector('span').textContent=Math.round(d*.45)+' m';
+  const left=70,right=W-70,top=130,bottom=Math.max(top+40,Math.min(H-190,H*.58));let px,py,ang;
+  if(onScreen){px=(sx+1)/2*W;py=(1-sy)/2*H-26;ang=90}
+  else{const cx=W/2,cy=(top+bottom)/2,dx=sx,dy=-sy,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+   const tx=ux>0?(right-cx)/ux:ux<0?(left-cx)/ux:1e9,ty=uy>0?(bottom-cy)/uy:uy<0?(top-cy)/uy:1e9,t=Math.min(tx,ty);px=cx+ux*t;py=cy+uy*t;ang=Math.atan2(uy,ux)*180/Math.PI}
+  px=THREE.MathUtils.clamp(px,left,right);py=THREE.MathUtils.clamp(py,top,bottom);
+  chip.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-50%)';chip.querySelector('i').style.transform='rotate('+Math.round(ang)+'deg)'}
+ for(const [id,c] of rfChips)if(!seen.has(id)){if(!gs||!gs.has(id)){c.remove();rfChips.delete(id)}else c.hidden=true}
+ for(const [id,b] of rfBeams)if(!seen.has(id)){if(!gs||!gs.has(id)){scene.remove(b);b.geometry.dispose();b.material.dispose();rfBeams.delete(id)}else b.visible=false}}
+{const _renderRf=renderer.render;renderer.render=function(s,c){if(c===camera)try{rfTick()}catch(e){console.warn(e)}return _renderRf.call(this,s,c)}}

@@ -494,12 +494,12 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
   db.ref('.info/connected').on('value',s=>{conn=!!s.val();if(conn){ref.onDisconnect().remove();if(last)ref.set(last).catch(()=>{})}});
   addEventListener('pagehide',()=>{try{ref.remove()}catch(e){}});
   const peers=new Map();let cb=()=>{};
-  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);if(v.by!==(auth.currentUser&&auth.currentUser.uid)){others.add(s.key);ssNames.set(s.key,String((p&&(p.n||p.name))||'').slice(0,14))}cb();return}others.delete(s.key);ssNames.delete(s.key);peers.set(s.key,{id:s.key,by:v.by,p,h:v.h,at:Date.now()});cb()};const ssNames=new Map();TBX.ssNames=()=>[...ssNames.values()];
+  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);if(v.by!==(auth.currentUser&&auth.currentUser.uid)){others.add(s.key);ssNames.set(s.key,String((p&&(p.n||p.name))||'').slice(0,14));ssMeta.set(s.key,{g:!!(p&&p.g===1),h:+v.h})}cb();return}others.delete(s.key);ssNames.delete(s.key);ssMeta.delete(s.key);peers.set(s.key,{id:s.key,by:v.by,p,h:v.h,at:Date.now()});cb()};const ssNames=new Map(),ssMeta=new Map();/* same "still here?" rule as Squish Sprint: a player in a race who hasn't written for 45 s is gone */const ssLive=k=>{const m=ssMeta.get(k);return !m||!m.g||!Number.isFinite(m.h)||Math.floor(Date.now()/5000)-m.h<9};TBX.ssNames=()=>[...ssNames].filter(([k])=>ssLive(k)).map(([,n])=>n);
   let locked=false;const fail=()=>{locked=true;peers.clear();others.clear();cb()};const others=new Set();const pres=db.ref('presence');
-  const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);others.delete(s.key);cb()},fail)};listen();
-  TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};TBX.ssCount=()=>others.size;
+  const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);others.delete(s.key);ssNames.delete(s.key);ssMeta.delete(s.key);cb()},fail)};listen();
+  TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};TBX.ssCount=()=>[...others].filter(ssLive).length;
   return {send(o){last={by:auth.currentUser.uid,p:JSON.stringify(o),h:Math.floor(Date.now()/5000)};if(conn&&!locked)ref.set(last).catch(()=>{})},locked:()=>locked,async unlock(pw){await db.ref('members/'+auth.currentUser.uid).set(pw);locked=false;listen();if(last&&conn)ref.set(last).catch(()=>{});cb()},
-   list:()=>[...peers.values()],onChange(f){cb=f}};
+   list:()=>[...peers.values()].filter(x=>!Number.isFinite(+x.h)||Math.floor(Date.now()/5000)-x.h<9),onChange(f){cb=f}};
  }
  function connectTest(){
   if(location.hostname!=='localhost'||!/tbtest/.test(location.hash)||!window.BroadcastChannel)return null;

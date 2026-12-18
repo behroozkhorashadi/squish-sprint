@@ -98,3 +98,13 @@
 .rf-chip i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,#ff5d8f);color:#10292d;font-style:normal;font-size:12px}
 .rf-chip span{opacity:.75;font-weight:700}
 #onlineInfo{cursor:pointer}
+.riders-panel{position:fixed;left:50%;top:calc(110px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9;width:min(92vw,380px);max-height:60vh;overflow:auto;box-sizing:border-box;background:rgba(12,37,37,.94);color:#f7f6e9;border:1px solid #ffffff44;border-radius:14px;padding:12px 14px;font:700 13px/1.3 system-ui,sans-serif;box-shadow:0 8px 30px #0007}
+.riders-panel .rl-head{font-size:12px;letter-spacing:.14em;opacity:.8;margin-bottom:8px}
+.riders-panel .rl-close{position:absolute;right:8px;top:8px;background:transparent;color:#fff;border:1px solid #ffffff55;border-radius:8px;font:700 12px system-ui;padding:3px 8px;cursor:pointer}
+.riders-panel .rl-list{display:grid;gap:8px}
+.riders-panel .rl-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff12}
+.riders-panel .rl-row i{width:12px;height:12px;border-radius:50%;flex:none}
+.riders-panel .rl-row div{flex:1;min-width:0;display:grid;gap:2px}
+.riders-panel .rl-row span{font-size:11px;opacity:.7;letter-spacing:.04em}
+.riders-panel .rl-row button{padding:8px 10px;border-radius:9px;border:0;background:#d4f66a;color:#10292d;font:800 12px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.riders-panel .rl-note{margin-top:10px;font-size:11px;font-weight:600;opacity:.65}

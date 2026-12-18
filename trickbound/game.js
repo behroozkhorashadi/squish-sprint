@@ -479,10 +479,10 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
  const r2=v=>Math.round(v*100)/100;
  // little pill under the gravity line
  const pill=document.createElement('small');pill.id='onlineInfo';pill.hidden=true;
- (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()){if(TBX.askPassword)TBX.askPassword()}else if(TBX.joinAway)TBX.joinAway()};
+ (document.querySelector('.location')||document.body).appendChild(pill);pill.onclick=()=>{if(net&&net.locked&&net.locked()){if(TBX.askPassword)TBX.askPassword()}else if(TBX.showRiders)TBX.showRiders();else if(TBX.joinAway)TBX.joinAway()};
  function setPill(n){if(!net){pill.hidden=true;return}pill.hidden=false;if(net.locked&&net.locked()){pill.textContent='🔒 ONLINE: TAP HERE FOR THE SQUISH SPRINT PASSWORD';pill.classList.add('locked');return}pill.classList.remove('locked');const here=place(),away=net.list().filter(x=>x.p&&x.p.pl!==here).length,ss=TBX.ssCount?TBX.ssCount():0,bits=[];
-  if(n)bits.push(n+(n===1?' RIDER':' RIDERS')+' HERE');if(away)bits.push(away+' IN ANOTHER PARK (TAP TO JOIN)');if(ss)bits.push(ss+' IN SQUISH SPRINT');
-  pill.textContent=bits.length?'🌐 ONLINE · '+bits.join(' · '):'🌐 ONLINE · NOBODY ELSE ON YET'}
+  if(n)bits.push(n+(n===1?' RIDER':' RIDERS')+' HERE');if(away)bits.push(away+' IN ANOTHER PARK');if(ss)bits.push(ss+' IN SQUISH SPRINT');
+  pill.textContent=bits.length?'🌐 ONLINE · '+bits.join(' · ')+' · TAP TO SEE WHO':'🌐 ONLINE · NOBODY ELSE ON YET'}
 
  // ---- connection ----
  async function connectFirebase(){
@@ -494,7 +494,7 @@ const TBX={extra:{},peers:()=>[],key:()=>null,net:()=>null,fb:null,flush:()=>{},
   db.ref('.info/connected').on('value',s=>{conn=!!s.val();if(conn){ref.onDisconnect().remove();if(last)ref.set(last).catch(()=>{})}});
   addEventListener('pagehide',()=>{try{ref.remove()}catch(e){}});
   const peers=new Map();let cb=()=>{};
-  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);if(v.by!==(auth.currentUser&&auth.currentUser.uid))others.add(s.key);cb();return}others.delete(s.key);peers.set(s.key,{id:s.key,by:v.by,p});cb()};
+  const put=s=>{const v=s.val();if(s.key===myKey||!v||typeof v.p!=='string')return;let p;try{p=JSON.parse(v.p)}catch(e){return}if(!p||p.tb!==1){peers.delete(s.key);if(v.by!==(auth.currentUser&&auth.currentUser.uid)){others.add(s.key);ssNames.set(s.key,String((p&&(p.n||p.name))||'').slice(0,14))}cb();return}others.delete(s.key);ssNames.delete(s.key);peers.set(s.key,{id:s.key,by:v.by,p,h:v.h,at:Date.now()});cb()};const ssNames=new Map();TBX.ssNames=()=>[...ssNames.values()];
   let locked=false;const fail=()=>{locked=true;peers.clear();others.clear();cb()};const others=new Set();const pres=db.ref('presence');
   const listen=()=>{pres.off();pres.on('child_added',put,fail);pres.on('child_changed',put,fail);pres.on('child_removed',s=>{peers.delete(s.key);others.delete(s.key);cb()},fail)};listen();
   TBX.fb={db,uid:()=>auth.currentUser&&auth.currentUser.uid};TBX.ssCount=()=>others.size;
@@ -1700,3 +1700,28 @@ function rfTick(){const gs=TBX.ghosts?TBX.ghosts():null,W=innerWidth,H=innerHeig
  for(const [id,c] of rfChips)if(!seen.has(id)){if(!gs||!gs.has(id)){c.remove();rfChips.delete(id)}else c.hidden=true}
  for(const [id,b] of rfBeams)if(!seen.has(id)){if(!gs||!gs.has(id)){scene.remove(b);b.geometry.dispose();b.material.dispose();rfBeams.delete(id)}else b.visible=false}}
 {const _renderRf=renderer.render;renderer.render=function(s,c){if(c===camera)try{rfTick()}catch(e){console.warn(e)}return _renderRf.call(this,s,c)}}
+
+// ================= Who's online: tap the ONLINE line for a list of every rider, where they are, and a button to go to them =================
+const rlEl=document.createElement('div');rlEl.className='riders-panel hidden';document.body.appendChild(rlEl);let rlTimer=0;
+function rlPlaceName(pl){if(!pl)return '?';if(pl.startsWith('p:'))return (parks[+pl.slice(2)]||{}).name||'A PARK';if(pl==='tr')return 'SPACE TRAMPOLINE';if(pl==='wf')return 'SPACE WATERFALL';
+ if(pl.startsWith('d:')){const d=destinations[pl.slice(2)];return d?d.name:pl.slice(2).toUpperCase()}return pl}
+function goToPlace(pl){if(pl.startsWith('p:')){const i=+pl.slice(2);if(!parks[i])return false;if(destination||specialCourse||spaceTrampoline)reset();park=i;buildPark(park);reset();return true}
+ if(pl==='tr'){startSpaceTrampoline();return true}if(pl==='wf'){startWaterfall();return true}if(pl.startsWith('d:')){travelTo(pl.slice(2));return true}return false}
+function goToRider(id){const who=TBX.peers().find(x=>x.id===id);if(!who||!who.p)return;closeRiders();if(drawer)closeDrawer();
+ if(who.p.pl===TBX.place()){rideToRider(id);return}
+ if(!goToPlace(who.p.pl))return;showToast('GOING TO '+String(who.p.n||'RIDER').toUpperCase()+'…');if(who.p.pl.startsWith('p:'))setTimeout(()=>rideToRider(id),700)}
+TBX.joinAway=function(){const here=TBX.place(),a=TBX.peers().find(x=>x.p&&x.p.pl&&x.p.pl!==here);if(a)goToRider(a.id)};
+function closeRiders(){rlEl.classList.add('hidden');clearInterval(rlTimer)}
+function drawRiders(){const here=TBX.place(),list=TBX.peers().filter(x=>x.p),ss=TBX.ssNames?TBX.ssNames():[],gs=TBX.ghosts?TBX.ghosts():new Map();
+ rlEl.innerHTML='<div class="rl-head">WHO\'S ONLINE</div><button type="button" class="rl-close">✕</button><div class="rl-list"></div><div class="rl-note"></div>';
+ rlEl.querySelector('.rl-close').onclick=closeRiders;const box=rlEl.querySelector('.rl-list');
+ const row=(name,color,where,btn,fn)=>{const r=document.createElement('div');r.className='rl-row';const dot=document.createElement('i');dot.style.background=color||'#ff5d8f';
+  const t=document.createElement('div');const b1=document.createElement('b');b1.textContent=name;const s=document.createElement('span');s.textContent=where;t.append(b1,s);r.append(dot,t);
+  if(btn){const b=document.createElement('button');b.type='button';b.textContent=btn;b.onclick=fn;r.appendChild(b)}box.appendChild(r)};
+ for(const x of list){const p=x.p,same=p.pl===here,g=gs.get(x.id),old=x.h?Date.now()-x.h*5000>30000:false;
+  let where=same?'HERE'+(g?' · '+Math.round(Math.hypot(g.x-rider.position.x,g.z-rider.position.z)*.45)+' m AWAY':''):'IN '+rlPlaceName(p.pl);if(old)where+=' · NOT MOVING';
+  row(String(p.n||'Rider').slice(0,14),p.c,where,same?'RIDE TO':'JOIN',()=>goToRider(x.id))}
+ for(const n of ss)row(n||'Player',null,'PLAYING SQUISH SPRINT',null,null);
+ if(!list.length&&!ss.length)row('Nobody else','#9aa','Nobody else is online right now',null,null);
+ rlEl.querySelector('.rl-note').textContent='Can\'t find someone? You both need the same version: the website and the Claude copy are separate.'}
+TBX.showRiders=function(){if(!rlEl.classList.contains('hidden')){closeRiders();return}rlEl.classList.remove('hidden');drawRiders();clearInterval(rlTimer);rlTimer=setInterval(()=>{if(rlEl.classList.contains('hidden'))clearInterval(rlTimer);else drawRiders()},1000)};
